@@ -16,6 +16,11 @@ config :kiddo, Oban,
   repo: Kiddo.Repo,
   plugins: [{Oban.Plugins.Cron, []}]
 
+config :kiddo,
+  sms_mode: :development,
+  sms_test_numbers: %{"+491234567890" => "123456"},
+  sms_verification_lifetime_seconds: 600
+
 config :mime,
   extensions: %{"json" => "application/vnd.api+json"},
   types: %{"application/vnd.api+json" => ["json"]}

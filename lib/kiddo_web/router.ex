@@ -55,6 +55,13 @@ defmodule KiddoWeb.Router do
     forward "/", KiddoWeb.AshJsonApiRouter
   end
 
+  scope "/api/auth", KiddoWeb do
+    pipe_through [:api]
+
+    post "/sms/request_code", SmsAuthController, :request_code
+    post "/sms/verify_code", SmsAuthController, :verify_code
+  end
+
   scope "/", KiddoWeb do
     pipe_through :browser
 

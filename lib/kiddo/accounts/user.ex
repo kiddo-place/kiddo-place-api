@@ -4,7 +4,7 @@ defmodule Kiddo.Accounts.User do
     domain: Kiddo.Accounts,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshAuthentication]
+    extensions: [AshAuthentication, Kiddo.Accounts.Sms]
 
   authentication do
     add_ons do
@@ -26,6 +26,8 @@ defmodule Kiddo.Accounts.User do
         api_key_relationship :valid_api_keys
         api_key_hash_attribute :api_key_hash
       end
+
+      sms(:sms)
     end
   end
 
@@ -36,6 +38,11 @@ defmodule Kiddo.Accounts.User do
 
   actions do
     defaults [:read]
+
+    create :create_from_sms do
+      accept []
+      public? false
+    end
 
     read :get_by_subject do
       description "Get a user by the subject claim in a JWT"
@@ -66,5 +73,7 @@ defmodule Kiddo.Accounts.User do
     end
 
     has_one :profile, Kiddo.Accounts.Profile
+
+    has_many :phone_accounts, Kiddo.Accounts.PhoneAccount
   end
 end

@@ -1,3 +1,5 @@
+.env
+
 # The directory Mix will write compiled artifacts to.
 /_build/
 
@@ -34,4 +36,3 @@ kiddo-*.tar
 # In case you use Node.js/npm, you want to ignore these.
 npm-debug.log
 /assets/node_modules/
-

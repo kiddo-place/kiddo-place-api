@@ -37,6 +37,11 @@ if config_env() == :dev do
         ~r"lib/kiddo_web/(controllers|live|components)/.*\.(ex|heex)$"E
       ]
     ]
+
+  config :kiddo, :sms_bird, %{
+    api_key: System.get_env("BIRD_VERIFY_API_KEY"),
+    base_url: "https://eu1.platform.bird.com"
+  }
 end
 
 if config_env() == :prod do
@@ -88,6 +93,15 @@ if config_env() == :prod do
     token_signing_secret:
       System.get_env("TOKEN_SIGNING_SECRET") ||
         raise("Missing environment variable `TOKEN_SIGNING_SECRET`!")
+
+  bird_verify_api_key =
+    System.get_env("BIRD_VERIFY_API_KEY") ||
+      raise("Missing environment variable `BIRD_VERIFY_API_KEY`!")
+
+  config :kiddo, :sms_bird, %{
+    api_key: bird_verify_api_key,
+    base_url: "https://eu1.platform.bird.com"
+  }
 
   # ## SSL Support
   #

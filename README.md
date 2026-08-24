@@ -56,6 +56,8 @@ To run tests:
 mix test
 ```
 
+To authenticate in development, you can use any phone number. It will not send a real SMS, and instead print the verification code to the server logs. See more in [docs/authentication.md](./docs/authentication.md).
+
 ## API Docs
 
 http://localhost:4000/api/json/swaggerui

@@ -15,3 +15,12 @@
 - Group fields when they depend on each other. For example, when a field is only defined when another field is defined, they should be grouped into a nullable object, instead of documenting when the field is set and when it's not.
 - For empty fields, use `null` instead of omitting the field.
 - Async processes should be its own resource. Example: a subscription cancellation shouldn't be a `PATCH /subscriptions/:id` or `POST /subscriptions/:id/cancel`, but a `POST /subscription_cancellation`. Because cancellations can be undone, and a subscription could have many cancellations.
+
+## 3rd party services
+
+- Best case, development doesn't need to rely on 3rd party services.
+  - Example: SMS verification. In development this can be faked locally.
+  - Example: S3. In development this can be minio in the docker compose. If a public URL is required, a cloudflare tunnel can be used and the tunnel URL can be parsed from the docker logs in the dev server.
+- This means that API Keys for 3rd party services shouldn't be required locally.
+- There should be an env var toggle to use the 3rd party service in development.
+- Some services might not be possible to just omit locally.
