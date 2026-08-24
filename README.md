@@ -56,6 +56,10 @@ To run tests:
 mix test
 ```
 
+## API Docs
+
+http://localhost:4000/api/json/swaggerui
+
 ## Notes
 
 - [Phoenix Docs](https://phoenix.hexdocs.pm)

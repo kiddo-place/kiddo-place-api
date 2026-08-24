@@ -64,5 +64,7 @@ defmodule Kiddo.Accounts.User do
     has_many :valid_api_keys, Kiddo.Accounts.ApiKey do
       filter expr(valid)
     end
+
+    has_one :profile, Kiddo.Accounts.Profile
   end
 end
