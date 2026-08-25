@@ -60,7 +60,9 @@ To authenticate in development, you can use any phone number. It will not send a
 
 ## API Docs
 
-http://localhost:4000/api/json/swaggerui
+See: http://localhost:4000/v1/swaggerui
+
+For the auth api, see docs here: [docs/authentication.md](./docs/authentication.md)
 
 ## Notes
 
