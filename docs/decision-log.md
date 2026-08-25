@@ -24,4 +24,4 @@ I know custom OIDC grants aren't super recommended because of the possible secur
 
 ## Rolling our own Refresh Tokens
 
-As of writing this, ash_authentication doesn't support refresh tokens, only access tokens. While we could simply have long-lived access tokens, we also want to provide users with good security and privacy standards. Thus we're implementing refreh tokens with all the common security guidance around them (revokation on reuse etc), and short-lived access tokens.
+As of writing this, ash_authentication doesn't support refresh tokens, only access tokens. While we could simply have long-lived access tokens, we also want to provide users with good security and privacy standards. Thus we're implementing refresh tokens with all the common security guidance around them (revokation on reuse etc), and short-lived access tokens.
