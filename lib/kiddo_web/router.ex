@@ -16,11 +16,6 @@ defmodule KiddoWeb.Router do
   pipeline :api do
     plug :accepts, ["json"]
 
-    plug AshAuthentication.Strategy.ApiKey.Plug,
-      resource: Kiddo.Accounts.User,
-      # if you want to require an api key to be supplied, set `required?` to true
-      required?: false
-
     plug :load_from_bearer
     plug :set_actor, :user
   end
