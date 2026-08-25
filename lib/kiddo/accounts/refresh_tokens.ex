@@ -69,15 +69,24 @@ defmodule Kiddo.Accounts.RefreshTokens do
   def revoke(refresh_token) when is_binary(refresh_token) do
     token_hash = hash(refresh_token)
 
-    case Ash.bulk_update(
-           Ash.Query.new(RefreshToken),
-           :revoke,
-           %{"token_hash" => token_hash},
-           bulk_options(return_records?: true)
-         ) do
-      %{status: :success, records: [_ | _]} -> {:ok, :revoked}
-      %{status: :success, records: []} -> {:ok, :not_found}
-      %{status: status, errors: errors} -> {:error, {status, errors}}
+    case Ash.transact([RefreshToken, Token], fn ->
+           case find_refresh_token(token_hash) do
+             {:ok, [%{family_id: family_id}]} ->
+               case revoke_family(family_id) do
+                 :ok -> :revoked
+                 {:error, reason} -> {:error, reason}
+               end
+
+             {:ok, []} ->
+               :not_found
+
+             {:error, reason} ->
+               {:error, reason}
+           end
+         end) do
+      {:ok, :revoked} -> {:ok, :revoked}
+      {:ok, :not_found} -> {:ok, :not_found}
+      {:error, reason} -> {:error, reason}
     end
   end
 
@@ -86,7 +95,7 @@ defmodule Kiddo.Accounts.RefreshTokens do
 
   defp issue_tokens(user, family_id) do
     with {:ok, access_token, access_claims} <-
-           Jwt.token_for_user(user, %{"purpose" => "user"}),
+           Jwt.token_for_user(user, %{"family_id" => family_id, "purpose" => "user"}),
          {:ok, refresh_token, refresh_token_expires_at} <- create_refresh_token(user, family_id) do
       {:ok,
        %{
@@ -137,12 +146,7 @@ defmodule Kiddo.Accounts.RefreshTokens do
   end
 
   defp handle_failed_rotation(token_hash) do
-    query =
-      RefreshToken
-      |> Ash.Query.new()
-      |> Ash.Query.filter(expr(token_hash == ^token_hash))
-
-    case Ash.read(query, read_options()) do
+    case find_refresh_token(token_hash) do
       {:ok, [%{consumed_at: consumed_at, family_id: family_id}]} when not is_nil(consumed_at) ->
         case revoke_family(family_id) do
           :ok -> :reuse_detected
@@ -158,6 +162,13 @@ defmodule Kiddo.Accounts.RefreshTokens do
   end
 
   defp revoke_family(family_id) do
+    with :ok <- revoke_refresh_token_family(family_id),
+         :ok <- revoke_access_token_family(family_id) do
+      :ok
+    end
+  end
+
+  defp revoke_refresh_token_family(family_id) do
     case Ash.bulk_update(
            Ash.Query.new(RefreshToken),
            :revoke_family,
@@ -167,6 +178,27 @@ defmodule Kiddo.Accounts.RefreshTokens do
       %{status: :success} -> :ok
       %{status: status, errors: errors} -> {:error, {status, errors}}
     end
+  end
+
+  defp revoke_access_token_family(family_id) do
+    case Ash.bulk_update(
+           Ash.Query.new(Token),
+           :revoke_for_family,
+           %{"family_id" => family_id},
+           bulk_options()
+         ) do
+      %{status: :success} -> :ok
+      %{status: status, errors: errors} -> {:error, {status, errors}}
+    end
+  end
+
+  defp find_refresh_token(token_hash) do
+    query =
+      RefreshToken
+      |> Ash.Query.new()
+      |> Ash.Query.filter(expr(token_hash == ^token_hash))
+
+    Ash.read(query, read_options())
   end
 
   defp get_user(user_id), do: Ash.get(User, user_id, read_options())

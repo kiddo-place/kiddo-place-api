@@ -59,6 +59,7 @@ defmodule Kiddo.Accounts.Token do
       accept [:extra_data, :purpose]
       argument :token, :string, allow_nil?: false, sensitive?: true
       change AshAuthentication.TokenResource.StoreTokenChange
+      change Kiddo.Accounts.Changes.StoreTokenChange
     end
 
     destroy :expunge_expired do
@@ -71,6 +72,16 @@ defmodule Kiddo.Accounts.Token do
       accept [:extra_data]
       argument :subject, :string, allow_nil?: false, sensitive?: true
       change AshAuthentication.TokenResource.RevokeAllStoredForSubjectChange
+    end
+
+    update :revoke_for_family do
+      description "Revokes all access tokens issued for a refresh-token family."
+      accept []
+      public? false
+      require_atomic? true
+
+      argument :family_id, :uuid, allow_nil?: false, sensitive?: true
+      change Kiddo.Accounts.Changes.RevokeAccessTokensForFamilyChange
     end
   end
 
@@ -102,6 +113,10 @@ defmodule Kiddo.Accounts.Token do
     attribute :purpose, :string do
       allow_nil? false
       public? true
+    end
+
+    attribute :family_id, :uuid do
+      public? false
     end
 
     attribute :extra_data, :map do

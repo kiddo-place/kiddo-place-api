@@ -84,7 +84,8 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
   describe "refresh_token grant" do
     test "rotates a refresh token and revokes its family when it is reused", %{conn: conn} do
-      %{"refresh_token" => refresh_token} = issue_sms_tokens(conn)
+      %{"access_token" => original_access_token, "refresh_token" => refresh_token} =
+        issue_sms_tokens(conn)
 
       conn =
         form_post(build_conn(), "/auth/token", %{
@@ -97,6 +98,8 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
       assert replacement != refresh_token
       assert is_binary(access_token)
+      refute token_revoked?(original_access_token)
+      refute token_revoked?(access_token)
 
       assert {:ok, [consumed_token]} = find_refresh_token(refresh_token)
       assert %DateTime{} = consumed_token.consumed_at
@@ -114,12 +117,17 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
       assert %DateTime{} = consumed_token.revoked_at
       assert {:ok, [replacement_token]} = find_refresh_token(replacement)
       assert %DateTime{} = replacement_token.revoked_at
+      assert token_revoked?(original_access_token)
+      assert token_revoked?(access_token)
     end
   end
 
   describe "token revocation endpoint" do
     test "revokes refresh tokens through the RFC 7009 endpoint", %{conn: conn} do
-      %{"refresh_token" => refresh_token} = issue_sms_tokens(conn)
+      %{"access_token" => access_token, "refresh_token" => refresh_token} =
+        issue_sms_tokens(conn)
+
+      %{"access_token" => other_access_token} = issue_sms_tokens(build_conn())
 
       conn =
         form_post(build_conn(), "/auth/revoke", %{
@@ -129,6 +137,8 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
       assert response(conn, 200) == ""
       assert get_resp_header(conn, "cache-control") == ["no-store"]
+      assert token_revoked?(access_token)
+      refute token_revoked?(other_access_token)
 
       conn =
         form_post(build_conn(), "/auth/token", %{
@@ -242,6 +252,13 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
     Ash.read(query,
       domain: Kiddo.Accounts,
       context: %{private: %{kiddo_refresh_tokens?: true}}
+    )
+  end
+
+  defp token_revoked?(token) do
+    AshAuthentication.TokenResource.token_revoked?(Token, token,
+      domain: Kiddo.Accounts,
+      context: %{private: %{ash_authentication?: true}}
     )
   end
 

@@ -113,7 +113,7 @@ curl http://localhost:4000/auth/revoke \
 
 ### Revoking an access token
 
-Will only revoke the access token, not the refresh token.
+Will only revoke the access token, not the refresh token!
 
 ```sh
 curl http://localhost:4000/auth/revoke \
