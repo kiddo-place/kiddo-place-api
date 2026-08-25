@@ -63,7 +63,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
       assert is_integer(expires_in)
       assert expires_in in 3590..3600
       assert is_binary(refresh_token)
-      assert refresh_token_expires_in in 2_590_000..2_592_000
+      assert refresh_token_expires_in in 31_535_000..31_536_000
 
       assert {:ok, [stored_refresh_token]} = find_refresh_token(refresh_token)
       assert stored_refresh_token.token_hash == RefreshTokens.hash(refresh_token)

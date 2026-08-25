@@ -13,7 +13,7 @@ defmodule Kiddo.Accounts.RefreshTokens do
   alias AshAuthentication.Jwt
   alias Kiddo.Accounts.{RefreshToken, Token, User}
 
-  @refresh_token_lifetime_seconds 60 * 60 * 24 * 30
+  @refresh_token_lifetime_seconds 60 * 60 * 24 * 365
   @authentication_context %{
     private: %{ash_authentication?: true, kiddo_refresh_tokens?: true}
   }

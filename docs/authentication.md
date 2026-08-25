@@ -44,8 +44,8 @@ Response:
   "access_token": "ey...",
   "refresh_token": "...",
   "token_type": "Bearer",
-  "expires_in": 604800,
-  "refresh_token_expires_in": 2592000
+  "expires_in": 3600,
+  "refresh_token_expires_in": 31536000
 }
 ```
 
@@ -90,8 +90,8 @@ Response:
   "access_token": "ey...",
   "refresh_token": "...",
   "token_type": "Bearer",
-  "expires_in": 604800,
-  "refresh_token_expires_in": 2592000
+  "expires_in": 3600,
+  "refresh_token_expires_in": 31536000
 }
 ```
 
