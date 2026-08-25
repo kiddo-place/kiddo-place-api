@@ -1,9 +1,16 @@
 defmodule KiddoWeb.OAuthTokenControllerTest do
   use KiddoWeb.ConnCase, async: false
 
+  require Ash.Query
+
+  import Ash.Expr
+
+  alias Kiddo.Accounts.{RefreshToken, RefreshTokens, Token}
+
   @phone_number "+491234567890"
   @sms_grant_type "https://api.kiddo.place/auth/grant-type/sms-otp"
   @token_exchange_grant_type "urn:ietf:params:oauth:grant-type:token-exchange"
+  @refresh_token_grant_type "refresh_token"
   @id_token_type "urn:ietf:params:oauth:token-type:id_token"
 
   setup do
@@ -35,7 +42,185 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
     {:ok, signing_key: signing_key}
   end
 
-  test "exchanges an SMS code for an OAuth bearer token", %{conn: conn} do
+  describe "SMS OTP grant" do
+    test "exchanges an SMS code for an OAuth bearer token", %{conn: _conn} do
+      conn =
+        form_post(build_conn(), "/auth/token", %{
+          grant_type: @sms_grant_type,
+          phone_number: @phone_number,
+          code: "123456"
+        })
+
+      assert %{
+               "access_token" => token,
+               "expires_in" => expires_in,
+               "refresh_token" => refresh_token,
+               "refresh_token_expires_in" => refresh_token_expires_in,
+               "token_type" => "Bearer"
+             } = json_response(conn, 200)
+
+      assert is_binary(token)
+      assert is_integer(expires_in)
+      assert expires_in in 3590..3600
+      assert is_binary(refresh_token)
+      assert refresh_token_expires_in in 2_590_000..2_592_000
+
+      assert {:ok, [stored_refresh_token]} = find_refresh_token(refresh_token)
+      assert stored_refresh_token.token_hash == RefreshTokens.hash(refresh_token)
+      refute stored_refresh_token.token_hash == refresh_token
+    end
+
+    test "rejects an invalid SMS grant", %{conn: conn} do
+      conn =
+        form_post(conn, "/auth/token", %{
+          grant_type: @sms_grant_type,
+          phone_number: @phone_number,
+          code: "000000"
+        })
+
+      assert %{"error" => "invalid_grant"} = json_response(conn, 400)
+    end
+  end
+
+  describe "refresh_token grant" do
+    test "rotates a refresh token and revokes its family when it is reused", %{conn: conn} do
+      %{"refresh_token" => refresh_token} = issue_sms_tokens(conn)
+
+      conn =
+        form_post(build_conn(), "/auth/token", %{
+          grant_type: @refresh_token_grant_type,
+          refresh_token: refresh_token
+        })
+
+      assert %{"access_token" => access_token, "refresh_token" => replacement} =
+               json_response(conn, 200)
+
+      assert replacement != refresh_token
+      assert is_binary(access_token)
+
+      assert {:ok, [consumed_token]} = find_refresh_token(refresh_token)
+      assert %DateTime{} = consumed_token.consumed_at
+      assert is_nil(consumed_token.revoked_at)
+
+      conn =
+        form_post(build_conn(), "/auth/token", %{
+          grant_type: @refresh_token_grant_type,
+          refresh_token: refresh_token
+        })
+
+      assert %{"error" => "invalid_grant"} = json_response(conn, 400)
+
+      assert {:ok, [consumed_token]} = find_refresh_token(refresh_token)
+      assert %DateTime{} = consumed_token.revoked_at
+      assert {:ok, [replacement_token]} = find_refresh_token(replacement)
+      assert %DateTime{} = replacement_token.revoked_at
+    end
+  end
+
+  describe "token revocation endpoint" do
+    test "revokes refresh tokens through the RFC 7009 endpoint", %{conn: conn} do
+      %{"refresh_token" => refresh_token} = issue_sms_tokens(conn)
+
+      conn =
+        form_post(build_conn(), "/auth/revoke", %{
+          token: refresh_token,
+          token_type_hint: "refresh_token"
+        })
+
+      assert response(conn, 200) == ""
+      assert get_resp_header(conn, "cache-control") == ["no-store"]
+
+      conn =
+        form_post(build_conn(), "/auth/token", %{
+          grant_type: @refresh_token_grant_type,
+          refresh_token: refresh_token
+        })
+
+      assert %{"error" => "invalid_grant"} = json_response(conn, 400)
+    end
+
+    test "revokes access tokens through the RFC 7009 endpoint", %{conn: conn} do
+      %{"access_token" => access_token} = issue_sms_tokens(conn)
+
+      conn =
+        form_post(conn, "/auth/revoke", %{
+          token: access_token,
+          token_type_hint: "access_token"
+        })
+
+      assert response(conn, 200) == ""
+
+      assert AshAuthentication.TokenResource.token_revoked?(Token, access_token,
+               domain: Kiddo.Accounts,
+               context: %{private: %{ash_authentication?: true}}
+             )
+    end
+
+    test "requires a token for revocation", %{conn: conn} do
+      conn = form_post(conn, "/auth/revoke", %{})
+
+      assert %{"error" => "invalid_request"} = json_response(conn, 400)
+    end
+  end
+
+  describe "token exchange grant" do
+    test "exchanges a Google ID token and creates a local identity", %{
+      conn: conn,
+      signing_key: signing_key
+    } do
+      subject_token =
+        id_token(signing_key, "https://accounts.google.com", "google-user", "google-client-id")
+
+      conn =
+        form_post(conn, "/auth/token", %{
+          grant_type: @token_exchange_grant_type,
+          subject_token_type: @id_token_type,
+          subject_token: subject_token,
+          nonce: "test-nonce"
+        })
+
+      assert %{"access_token" => token, "token_type" => "Bearer"} = json_response(conn, 200)
+      assert is_binary(token)
+    end
+
+    test "exchanges an Apple ID token", %{conn: conn, signing_key: signing_key} do
+      subject_token =
+        id_token(signing_key, "https://appleid.apple.com", "apple-user", "place.kiddo.app")
+
+      conn =
+        form_post(conn, "/auth/token", %{
+          grant_type: @token_exchange_grant_type,
+          subject_token_type: @id_token_type,
+          subject_token: subject_token,
+          nonce: "test-nonce"
+        })
+
+      assert %{"access_token" => token, "token_type" => "Bearer"} = json_response(conn, 200)
+      assert is_binary(token)
+    end
+
+    test "requires the ID token nonce", %{conn: conn, signing_key: signing_key} do
+      subject_token =
+        id_token(signing_key, "https://accounts.google.com", "google-user", "google-client-id")
+
+      conn =
+        form_post(conn, "/auth/token", %{
+          grant_type: @token_exchange_grant_type,
+          subject_token_type: @id_token_type,
+          subject_token: subject_token
+        })
+
+      assert %{"error" => "invalid_request"} = json_response(conn, 400)
+    end
+  end
+
+  defp form_post(conn, path, params) do
+    conn
+    |> put_req_header("content-type", "application/x-www-form-urlencoded")
+    |> post(path, URI.encode_query(params))
+  end
+
+  defp issue_sms_tokens(conn) do
     conn =
       form_post(conn, "/auth/token", %{
         grant_type: @sms_grant_type,
@@ -43,80 +228,21 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
         code: "123456"
       })
 
-    assert %{
-             "access_token" => token,
-             "expires_in" => expires_in,
-             "token_type" => "Bearer"
-           } = json_response(conn, 200)
-
-    assert is_binary(token)
-    assert is_integer(expires_in)
+    json_response(conn, 200)
   end
 
-  test "rejects an invalid SMS grant", %{conn: conn} do
-    conn =
-      form_post(conn, "/auth/token", %{
-        grant_type: @sms_grant_type,
-        phone_number: @phone_number,
-        code: "000000"
-      })
+  defp find_refresh_token(token) do
+    token_hash = RefreshTokens.hash(token)
 
-    assert %{"error" => "invalid_grant"} = json_response(conn, 400)
-  end
+    query =
+      RefreshToken
+      |> Ash.Query.new()
+      |> Ash.Query.filter(expr(token_hash == ^token_hash))
 
-  test "exchanges a Google ID token and creates a local identity", %{
-    conn: conn,
-    signing_key: signing_key
-  } do
-    subject_token =
-      id_token(signing_key, "https://accounts.google.com", "google-user", "google-client-id")
-
-    conn =
-      form_post(conn, "/auth/token", %{
-        grant_type: @token_exchange_grant_type,
-        subject_token_type: @id_token_type,
-        subject_token: subject_token,
-        nonce: "test-nonce"
-      })
-
-    assert %{"access_token" => token, "token_type" => "Bearer"} = json_response(conn, 200)
-    assert is_binary(token)
-  end
-
-  test "exchanges an Apple ID token", %{conn: conn, signing_key: signing_key} do
-    subject_token =
-      id_token(signing_key, "https://appleid.apple.com", "apple-user", "place.kiddo.app")
-
-    conn =
-      form_post(conn, "/auth/token", %{
-        grant_type: @token_exchange_grant_type,
-        subject_token_type: @id_token_type,
-        subject_token: subject_token,
-        nonce: "test-nonce"
-      })
-
-    assert %{"access_token" => token, "token_type" => "Bearer"} = json_response(conn, 200)
-    assert is_binary(token)
-  end
-
-  test "requires the ID token nonce", %{conn: conn, signing_key: signing_key} do
-    subject_token =
-      id_token(signing_key, "https://accounts.google.com", "google-user", "google-client-id")
-
-    conn =
-      form_post(conn, "/auth/token", %{
-        grant_type: @token_exchange_grant_type,
-        subject_token_type: @id_token_type,
-        subject_token: subject_token
-      })
-
-    assert %{"error" => "invalid_request"} = json_response(conn, 400)
-  end
-
-  defp form_post(conn, path, params) do
-    conn
-    |> put_req_header("content-type", "application/x-www-form-urlencoded")
-    |> post(path, URI.encode_query(params))
+    Ash.read(query,
+      domain: Kiddo.Accounts,
+      context: %{private: %{kiddo_refresh_tokens?: true}}
+    )
   end
 
   defp id_token(signing_key, issuer, subject, audience) do

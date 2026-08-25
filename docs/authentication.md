@@ -42,8 +42,10 @@ Response:
 ```json
 {
   "access_token": "ey...",
+  "refresh_token": "...",
   "token_type": "Bearer",
-  "expires_in": 604800
+  "expires_in": 604800,
+  "refresh_token_expires_in": 2592000
 }
 ```
 
@@ -86,9 +88,37 @@ Response:
 ```json
 {
   "access_token": "ey...",
+  "refresh_token": "...",
   "token_type": "Bearer",
-  "expires_in": 604800
+  "expires_in": 604800,
+  "refresh_token_expires_in": 2592000
 }
+```
+
+## Revoking a Token
+
+Makes it so that a token (either access token or refresh token) cannot be used anymore.
+
+The `token_type_hint` isn't required, and the endpoint will automatically detect if the token to revoke is an access_token or a refresh_token.
+
+### Revoking a refresh token
+
+Will revoke the entire refresh token chain and related access tokens. Basically what you want for a logout.
+
+```sh
+curl http://localhost:4000/auth/revoke \
+  --data-urlencode "token=$TOKEN" \
+  --data-urlencode "token_type_hint=refresh_token"
+```
+
+### Revoking an access token
+
+Will only revoke the access token, not the refresh token.
+
+```sh
+curl http://localhost:4000/auth/revoke \
+  --data-urlencode "token=$TOKEN" \
+  --data-urlencode "token_type_hint=access_token"
 ```
 
 ## Errors
@@ -136,5 +166,16 @@ Response:
 {
   "error": "server_error",
   "error_description": "Unable to issue an access token."
+}
+```
+
+### Refresh Token Grant: Token revoked or resubmitted
+
+When the same refresh token is submitted twice, the whole refresh token chain and all its access tokens will be revoked as security mechanism to detect and prevent stolen refresh tokens.
+
+```json
+{
+  "error": "invalid_grant",
+  "error_description": "The refresh token is invalid or has been revoked."
 }
 ```

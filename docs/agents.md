@@ -7,7 +7,7 @@ This is a web application written using the Phoenix web framework.
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 - Never write migration files yourself. Always use the migration generator.
-- Only create dev migrations with `push`. Only create the final migration after you get confirmation that the final migration can be created.
+- Only create migrations while developing with `mix ash.codegen --dev`. Only create the final migration after you get confirmation from the user that the final migration shall be created.
 - Do not change markdown docs by yourself, only when asked.
 
 ### Phoenix v1.8 guidelines

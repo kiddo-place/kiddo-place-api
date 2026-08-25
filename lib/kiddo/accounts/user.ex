@@ -16,6 +16,7 @@ defmodule Kiddo.Accounts.User do
     tokens do
       enabled? true
       token_resource Kiddo.Accounts.Token
+      token_lifetime 1
       signing_secret Kiddo.Secrets
       store_all_tokens? true
       require_token_presence_for_authentication? true
@@ -71,5 +72,7 @@ defmodule Kiddo.Accounts.User do
     end
 
     has_one :profile, Kiddo.Accounts.Profile
+
+    has_many :refresh_tokens, Kiddo.Accounts.RefreshToken
   end
 end

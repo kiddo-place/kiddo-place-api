@@ -16,6 +16,7 @@ defmodule Kiddo.Accounts do
 
   resources do
     resource Kiddo.Accounts.Token
+    resource Kiddo.Accounts.RefreshToken
     resource Kiddo.Accounts.User
     resource Kiddo.Accounts.ApiKey
     resource Kiddo.Accounts.Profile

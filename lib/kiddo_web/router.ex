@@ -40,6 +40,7 @@ defmodule KiddoWeb.Router do
 
     post "/sms/request_code", SmsAuthController, :request_code
     post "/token", OAuthTokenController, :create
+    post "/revoke", OAuthTokenController, :revoke
   end
 
   # Other scopes may use custom stacks.
