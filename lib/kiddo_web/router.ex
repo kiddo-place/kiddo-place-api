@@ -2,8 +2,6 @@ defmodule KiddoWeb.Router do
   use KiddoWeb, :router
 
   import Oban.Web.Router
-  use AshAuthentication.Phoenix.Router
-
   import AshAuthentication.Plug.Helpers
 
   pipeline :browser do
@@ -13,7 +11,6 @@ defmodule KiddoWeb.Router do
     plug :put_root_layout, html: {KiddoWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
-    plug :load_from_session
   end
 
   pipeline :api do
@@ -28,24 +25,7 @@ defmodule KiddoWeb.Router do
     plug :set_actor, :user
   end
 
-  scope "/", KiddoWeb do
-    pipe_through :browser
-
-    ash_authentication_live_session :authenticated_routes do
-      # in each liveview, add one of the following at the top of the module:
-      #
-      # If an authenticated user must be present:
-      # on_mount {KiddoWeb.LiveUserAuth, :live_user_required}
-      #
-      # If an authenticated user *may* be present:
-      # on_mount {KiddoWeb.LiveUserAuth, :live_user_optional}
-      #
-      # If an authenticated user must *not* be present:
-      # on_mount {KiddoWeb.LiveUserAuth, :live_no_user}
-    end
-  end
-
-  scope "/api/json" do
+  scope "/v1" do
     pipe_through [:api]
 
     forward "/swaggerui", OpenApiSpex.Plug.SwaggerUI,
@@ -55,46 +35,11 @@ defmodule KiddoWeb.Router do
     forward "/", KiddoWeb.AshJsonApiRouter
   end
 
-  scope "/api/auth", KiddoWeb do
+  scope "/auth", KiddoWeb do
     pipe_through [:api]
 
     post "/sms/request_code", SmsAuthController, :request_code
-    post "/sms/verify_code", SmsAuthController, :verify_code
-  end
-
-  scope "/", KiddoWeb do
-    pipe_through :browser
-
-    auth_routes AuthController, Kiddo.Accounts.User, path: "/auth"
-    sign_out_route AuthController
-
-    # Remove these if you'd like to use your own authentication views
-    sign_in_route register_path: "/register",
-                  reset_path: "/reset",
-                  auth_routes_prefix: "/auth",
-                  on_mount: [{KiddoWeb.LiveUserAuth, :live_no_user}],
-                  overrides: [
-                    KiddoWeb.AuthOverrides,
-                    Elixir.AshAuthentication.Phoenix.Overrides.Default
-                  ]
-
-    # Add this if you want to use the reset password feature
-    # reset_route auth_routes_prefix: "/auth",
-    #             overrides: [
-    #               KiddoWeb.AuthOverrides,
-    #               Elixir.AshAuthentication.Phoenix.Overrides.Default
-    #             ]
-
-    # Add this if you want to use the confirmation strategy
-    # confirm_route Kiddo.Accounts.User, :confirm_new_user,
-    #   auth_routes_prefix: "/auth",
-    #   overrides: [KiddoWeb.AuthOverrides, Elixir.AshAuthentication.Phoenix.Overrides.Default]
-
-    # Add this if you want to use the magic link strategy.
-    # magic_sign_in_route(Kiddo.Accounts.User, :magic_link,
-    #   auth_routes_prefix: "/auth",
-    #   overrides: [KiddoWeb.AuthOverrides, Elixir.AshAuthentication.Phoenix.Overrides.Default]
-    # )
+    post "/token", OAuthTokenController, :create
   end
 
   # Other scopes may use custom stacks.
@@ -133,5 +78,9 @@ defmodule KiddoWeb.Router do
 
       ash_admin "/"
     end
+  end
+
+  defp load_from_bearer(conn, opts) do
+    AshAuthentication.Plug.Helpers.retrieve_from_bearer(conn, :kiddo, opts)
   end
 end

@@ -1,7 +1,9 @@
-defmodule Kiddo.Accounts.Sms.Bird do
-  @moduledoc false
+defmodule Kiddo.Accounts.SMS.Bird do
+  @moduledoc """
+  API Client for Bird SMS Verification.
+  """
 
-  @default_base_url "https://us1.platform.bird.com"
+  @default_base_url "https://eu1.platform.bird.com"
 
   @spec request_code(String.t()) :: :ok | {:error, term()}
   def request_code(phone_number) do

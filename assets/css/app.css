@@ -2,7 +2,6 @@
    https://tailwindcss.com/docs/configuration */
 
 @import "tailwindcss" source(none);
-@source "../../deps/ash_authentication_phoenix";
 @import "phoenix-colocated/kiddo/colocated.css";
 @source "../css";
 @source "../js";

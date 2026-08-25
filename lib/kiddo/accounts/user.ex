@@ -4,7 +4,7 @@ defmodule Kiddo.Accounts.User do
     domain: Kiddo.Accounts,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshAuthentication, Kiddo.Accounts.Sms]
+    extensions: [AshAuthentication]
 
   authentication do
     add_ons do
@@ -26,8 +26,6 @@ defmodule Kiddo.Accounts.User do
         api_key_relationship :valid_api_keys
         api_key_hash_attribute :api_key_hash
       end
-
-      sms(:sms)
     end
   end
 
@@ -39,7 +37,7 @@ defmodule Kiddo.Accounts.User do
   actions do
     defaults [:read]
 
-    create :create_from_sms do
+    create :create_from_identity do
       accept []
       public? false
     end
@@ -73,7 +71,5 @@ defmodule Kiddo.Accounts.User do
     end
 
     has_one :profile, Kiddo.Accounts.Profile
-
-    has_many :phone_accounts, Kiddo.Accounts.PhoneAccount
   end
 end

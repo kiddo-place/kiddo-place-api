@@ -1,67 +1,59 @@
 defmodule Kiddo.Accounts.SmsAuthenticationTest do
   use Kiddo.DataCase, async: false
 
-  alias AshAuthentication.{Info, Strategy}
-  alias Kiddo.Accounts.{PhoneAccount, Sms, User}
+  alias Kiddo.Accounts.{SMS, UserIdentity}
 
   @test_phone "+491234567890"
 
   test "accepts only E.164 phone numbers" do
-    assert Sms.Authentication.valid_phone_number?("+14155552671")
-    assert Sms.Authentication.valid_phone_number?("+31623456789")
+    assert SMS.Authentication.valid_phone_number?("+14155552671")
+    assert SMS.Authentication.valid_phone_number?("+31623456789")
 
-    refute Sms.Authentication.valid_phone_number?("4155552671")
-    refute Sms.Authentication.valid_phone_number?("+1 4155552671")
-    refute Sms.Authentication.valid_phone_number?("+0123456789")
-    refute Sms.Authentication.valid_phone_number?("+1234567890123456")
+    refute SMS.Authentication.valid_phone_number?("4155552671")
+    refute SMS.Authentication.valid_phone_number?("+1 4155552671")
+    refute SMS.Authentication.valid_phone_number?("+0123456789")
+    refute SMS.Authentication.valid_phone_number?("+1234567890123456")
   end
 
   test "static test numbers use their configured code" do
-    assert :ok = Sms.Authentication.request_code(@test_phone)
-    assert :error = Sms.CodeStore.current_code(@test_phone)
-    assert {:error, :invalid_code} = Sms.CodeStore.verify(@test_phone, "000000")
+    assert :ok = SMS.Authentication.request_code(@test_phone)
+    assert :error = SMS.CodeStore.current_code(@test_phone)
+    assert {:error, :invalid_code} = SMS.CodeStore.verify(@test_phone, "000000")
 
     assert {:ok, _user} =
-             Sms.Authentication.verify_code(@test_phone, "123456")
+             SMS.Authentication.verify_code(@test_phone, "123456")
   end
 
   test "development generates a six digit code in memory" do
     phone_number = "+14155552671"
 
-    assert :ok = Sms.Authentication.request_code(phone_number)
-    assert {:ok, code} = Sms.CodeStore.current_code(phone_number)
-    assert Sms.Authentication.valid_code?(code)
+    assert :ok = SMS.Authentication.request_code(phone_number)
+    assert {:ok, code} = SMS.CodeStore.current_code(phone_number)
+    assert SMS.Authentication.valid_code?(code)
   end
 
-  test "a verified new test number creates a user and phone account" do
-    strategy = Info.strategy!(User, :sms)
-
-    assert :ok = Strategy.action(strategy, :request, %{"phone_number" => @test_phone})
+  test "a verified new test number creates a user identity" do
+    assert :ok = SMS.Authentication.request_code(@test_phone)
 
     assert {:ok, user} =
-             Strategy.action(strategy, :verify, %{
-               "phone_number" => @test_phone,
-               "code" => "123456"
-             })
+             SMS.Authentication.verify_code(@test_phone, "123456")
 
     assert user.id
-    assert is_binary(user.__metadata__.token)
 
-    assert {:ok, [%PhoneAccount{user_id: user_id}]} =
-             Ash.read(PhoneAccount, context: %{private: %{ash_authentication?: true}})
+    assert {:ok, [%UserIdentity{strategy: "sms", uid: @test_phone, user_id: user_id}]} =
+             Ash.read(UserIdentity, context: %{private: %{ash_authentication?: true}})
 
     assert user_id == user.id
   end
 
   test "a second verification signs in the existing phone account" do
-    strategy = Info.strategy!(User, :sms)
-    params = %{"phone_number" => @test_phone, "code" => "123456"}
+    params = %{phone_number: @test_phone, code: "123456"}
 
-    assert :ok = Strategy.action(strategy, :request, Map.delete(params, "code"))
-    assert {:ok, first_user} = Strategy.action(strategy, :verify, params)
+    assert :ok = SMS.Authentication.request_code(params.phone_number)
+    assert {:ok, first_user} = SMS.Authentication.verify_code(params.phone_number, params.code)
 
-    assert :ok = Strategy.action(strategy, :request, Map.delete(params, "code"))
-    assert {:ok, second_user} = Strategy.action(strategy, :verify, params)
+    assert :ok = SMS.Authentication.request_code(params.phone_number)
+    assert {:ok, second_user} = SMS.Authentication.verify_code(params.phone_number, params.code)
 
     assert second_user.id == first_user.id
   end
@@ -89,9 +81,9 @@ defmodule Kiddo.Accounts.SmsAuthenticationTest do
       base_url: "https://eu1.platform.bird.com"
     })
 
-    Application.put_env(:kiddo, :sms_bird_req_options, plug: {Req.Test, Kiddo.Accounts.Sms.Bird})
+    Application.put_env(:kiddo, :sms_bird_req_options, plug: {Req.Test, Kiddo.Accounts.SMS.Bird})
 
-    Req.Test.stub(Kiddo.Accounts.Sms.Bird, fn conn ->
+    Req.Test.stub(Kiddo.Accounts.SMS.Bird, fn conn ->
       case conn.request_path do
         "/v1/verify/verifications" ->
           conn
@@ -103,15 +95,11 @@ defmodule Kiddo.Accounts.SmsAuthenticationTest do
       end
     end)
 
-    strategy = Info.strategy!(User, :sms)
-    assert :ok = Strategy.action(strategy, :request, %{"phone_number" => phone_number})
+    assert :ok = SMS.Authentication.request_code(phone_number)
 
     assert {:ok, user} =
-             Strategy.action(strategy, :verify, %{
-               "phone_number" => phone_number,
-               "code" => "000000"
-             })
+             SMS.Authentication.verify_code(phone_number, "000000")
 
-    assert is_binary(user.__metadata__.token)
+    assert user.id
   end
 end

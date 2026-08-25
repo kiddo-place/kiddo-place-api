@@ -42,6 +42,10 @@ if config_env() == :dev do
     api_key: System.get_env("BIRD_VERIFY_API_KEY"),
     base_url: "https://eu1.platform.bird.com"
   }
+
+  config :kiddo, :auth_providers,
+    google: [client_id: System.get_env("GOOGLE_CLIENT_ID")],
+    apple: [client_id: System.get_env("APPLE_CLIENT_ID")]
 end
 
 if config_env() == :prod do
@@ -93,6 +97,18 @@ if config_env() == :prod do
     token_signing_secret:
       System.get_env("TOKEN_SIGNING_SECRET") ||
         raise("Missing environment variable `TOKEN_SIGNING_SECRET`!")
+
+  config :kiddo, :auth_providers,
+    google: [
+      client_id:
+        System.get_env("GOOGLE_CLIENT_ID") ||
+          raise("Missing environment variable `GOOGLE_CLIENT_ID`!")
+    ],
+    apple: [
+      client_id:
+        System.get_env("APPLE_CLIENT_ID") ||
+          raise("Missing environment variable `APPLE_CLIENT_ID`!")
+    ]
 
   bird_verify_api_key =
     System.get_env("BIRD_VERIFY_API_KEY") ||

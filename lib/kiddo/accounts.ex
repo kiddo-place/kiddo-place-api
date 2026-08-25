@@ -19,6 +19,6 @@ defmodule Kiddo.Accounts do
     resource Kiddo.Accounts.User
     resource Kiddo.Accounts.ApiKey
     resource Kiddo.Accounts.Profile
-    resource Kiddo.Accounts.PhoneAccount
+    resource Kiddo.Accounts.UserIdentity
   end
 end

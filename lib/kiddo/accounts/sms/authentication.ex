@@ -1,13 +1,13 @@
-defmodule Kiddo.Accounts.Sms.Authentication do
-  @moduledoc false
+defmodule Kiddo.Accounts.SMS.Authentication do
+  @moduledoc """
+  Service to verify phone numbers via SMS.
 
-  require Ash.Query
+  Uses `Kiddo.Accounts.SMS.Bird` under the hood as API client.
+  """
+
   require Logger
 
-  alias AshAuthentication.Errors.AuthenticationFailed
-  alias Kiddo.Accounts.{PhoneAccount, User}
-
-  import Ash.Expr
+  alias Kiddo.Accounts.Identity
 
   @verification_lifetime_seconds 600
 
@@ -31,8 +31,8 @@ defmodule Kiddo.Accounts.Sms.Authentication do
   @spec development?() :: boolean()
   def development?, do: Application.get_env(:kiddo, :sms_mode, :development) != :production
 
-  @spec request_code(String.t(), map()) :: :ok | {:error, term()}
-  def request_code(phone_number, context \\ %{}) do
+  @spec request_code(String.t()) :: :ok | {:error, term()}
+  def request_code(phone_number) do
     with :ok <- validate_phone_number(phone_number) do
       cond do
         test_number?(phone_number) ->
@@ -42,7 +42,7 @@ defmodule Kiddo.Accounts.Sms.Authentication do
           code = generate_code()
 
           :ok =
-            Kiddo.Accounts.Sms.CodeStore.put(
+            Kiddo.Accounts.SMS.CodeStore.put(
               phone_number,
               code,
               verification_lifetime()
@@ -52,32 +52,23 @@ defmodule Kiddo.Accounts.Sms.Authentication do
           :ok
 
         true ->
-          request_with_bird(phone_number, context)
+          request_with_bird(phone_number)
       end
     end
   end
 
-  @spec verify_code(String.t(), String.t(), map()) ::
+  @spec verify_code(String.t(), String.t()) ::
           {:ok, Ash.Resource.record()} | {:error, term()}
-  def verify_code(phone_number, code, context \\ %{}) do
+  def verify_code(phone_number, code) do
     with :ok <- validate_phone_number(phone_number),
          :ok <- validate_code(code),
-         :ok <- verify_code_with_provider(phone_number, code, context),
-         {:ok, user} <- find_or_create_user(phone_number, context) do
+         :ok <- verify_code_with_provider(phone_number, code),
+         {:ok, user} <- Identity.find_or_create_user(:sms, %{"sub" => phone_number}) do
       {:ok, user}
-    else
-      {:error, :invalid_code} ->
-        {:error, authentication_failed()}
-
-      {:error, :verification_not_found} ->
-        {:error, authentication_failed()}
-
-      {:error, _reason} = error ->
-        error
     end
   end
 
-  defp verify_code_with_provider(phone_number, code, _context) do
+  defp verify_code_with_provider(phone_number, code) do
     cond do
       test_number?(phone_number) ->
         if Plug.Crypto.secure_compare(test_code(phone_number), code),
@@ -85,63 +76,17 @@ defmodule Kiddo.Accounts.Sms.Authentication do
           else: {:error, :invalid_code}
 
       development?() ->
-        Kiddo.Accounts.Sms.CodeStore.verify(phone_number, code)
+        Kiddo.Accounts.SMS.CodeStore.verify(phone_number, code)
 
       true ->
-        Kiddo.Accounts.Sms.Bird.verify_code(phone_number, code)
+        Kiddo.Accounts.SMS.Bird.verify_code(phone_number, code)
     end
   end
 
-  defp request_with_bird(phone_number, _context) do
-    case Kiddo.Accounts.Sms.Bird.request_code(phone_number) do
+  defp request_with_bird(phone_number) do
+    case Kiddo.Accounts.SMS.Bird.request_code(phone_number) do
       :ok -> :ok
       {:error, _reason} -> {:error, :sms_delivery_failed}
-    end
-  end
-
-  defp find_or_create_user(phone_number, context) do
-    case phone_account(phone_number, context) do
-      {:ok, %PhoneAccount{user_id: user_id}} ->
-        Ash.get(User, user_id, domain: Kiddo.Accounts, context: ash_context(context))
-
-      {:ok, nil} ->
-        with {:ok, user} <-
-               Ash.create(User, %{},
-                 action: :create_from_sms,
-                 domain: Kiddo.Accounts,
-                 context: ash_context(context)
-               ),
-             {:ok, _phone_account} <-
-               Ash.create(
-                 PhoneAccount,
-                 %{
-                   phone_number: phone_number,
-                   user_id: user.id,
-                   verified_at: DateTime.utc_now()
-                 },
-                 action: :create,
-                 domain: Kiddo.Accounts,
-                 context: ash_context(context)
-               ) do
-          {:ok, user}
-        end
-
-      {:error, _reason} = error ->
-        error
-    end
-  end
-
-  defp phone_account(phone_number, context) do
-    query =
-      PhoneAccount
-      |> Ash.Query.new()
-      |> Ash.Query.filter(expr(phone_number == ^phone_number))
-
-    case Ash.read(query, domain: Kiddo.Accounts, context: ash_context(context)) do
-      {:ok, [phone_account]} -> {:ok, phone_account}
-      {:ok, []} -> {:ok, nil}
-      {:ok, _} -> {:error, :too_many_phone_accounts}
-      {:error, reason} -> {:error, reason}
     end
   end
 
@@ -171,21 +116,5 @@ defmodule Kiddo.Accounts.Sms.Authentication do
     |> rem(1_000_000)
     |> Integer.to_string()
     |> String.pad_leading(6, "0")
-  end
-
-  defp ash_context(context) do
-    context
-    |> Map.new()
-    |> Map.update(
-      :private,
-      %{ash_authentication?: true},
-      &Map.put(&1, :ash_authentication?, true)
-    )
-  end
-
-  defp authentication_failed do
-    AuthenticationFailed.exception(
-      caused_by: %{module: __MODULE__, message: "SMS verification failed"}
-    )
   end
 end

@@ -17,7 +17,7 @@ defmodule Kiddo.Application do
          Application.fetch_env!(:kiddo, Oban)
        )},
       {Phoenix.PubSub, name: Kiddo.PubSub},
-      Kiddo.Accounts.Sms.CodeStore,
+      Kiddo.Accounts.SMS.CodeStore,
       # Start a worker by calling: Kiddo.Worker.start_link(arg)
       # {Kiddo.Worker, arg},
       # Start to serve requests, typically the last entry
