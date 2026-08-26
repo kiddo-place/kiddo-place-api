@@ -1,4 +1,4 @@
-defmodule Kiddo.Repo.Migrations.MigrateResources1 do
+defmodule Kiddo.Repo.Migrations.AddVerifications do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 
