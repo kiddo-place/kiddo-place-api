@@ -3,7 +3,7 @@ defmodule KiddoWeb.ProfileControllerTest do
 
   alias Kiddo.Accounts.{Profile, User}
 
-  test "authenticates bearer tokens for profile reads", %{conn: conn} do
+  test "authenticates bearer access tokens for profile reads", %{conn: conn} do
     {:ok, user} =
       Ash.create(User, %{},
         action: :create_from_identity,

@@ -5,9 +5,9 @@ defmodule Kiddo.Accounts.Auth.Session do
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
-  alias Kiddo.Accounts.Auth.{RefreshToken, Token}
+  alias Kiddo.Accounts.Auth.{AccessToken, RefreshToken}
 
-  @type token_result :: %{
+  @type session_result :: %{
           access_token: String.t(),
           refresh_token: String.t(),
           access_claims: map(),
@@ -47,7 +47,7 @@ defmodule Kiddo.Accounts.Auth.Session do
       argument :user_id, :uuid, allow_nil?: false
       public? false
       transaction? true
-      touches_resources [Kiddo.Accounts.User, RefreshToken, Token]
+      touches_resources [Kiddo.Accounts.User, RefreshToken, AccessToken]
       run Kiddo.Accounts.Auth.Reactors.CreateSessionAndTokens
     end
 
@@ -56,7 +56,7 @@ defmodule Kiddo.Accounts.Auth.Session do
       argument :refresh_token, :string, allow_nil?: false, sensitive?: true
       public? false
       transaction? true
-      touches_resources [Kiddo.Accounts.User, RefreshToken, Token]
+      touches_resources [Kiddo.Accounts.User, RefreshToken, AccessToken]
       run Kiddo.Accounts.Auth.Reactors.RotateSession
     end
 
@@ -64,13 +64,13 @@ defmodule Kiddo.Accounts.Auth.Session do
       accept []
       public? false
       require_atomic? true
-      touches_resources [RefreshToken, Token]
+      touches_resources [RefreshToken, AccessToken]
 
       change filter(expr(status == :active))
       change set_attribute(:status, :revoked)
       change atomic_update(:revoked_at, expr(now()))
       change cascade_update(:refresh_tokens, action: :revoke)
-      change cascade_update(:tokens, action: :revoke)
+      change cascade_update(:access_tokens, action: :revoke)
     end
   end
 
@@ -113,7 +113,7 @@ defmodule Kiddo.Accounts.Auth.Session do
       destination_attribute :session_id
     end
 
-    has_many :tokens, Token do
+    has_many :access_tokens, AccessToken do
       destination_attribute :session_id
     end
   end

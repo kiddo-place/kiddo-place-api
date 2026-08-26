@@ -94,9 +94,9 @@ if config_env() == :prod do
     secret_key_base: secret_key_base
 
   config :kiddo,
-    token_signing_secret:
-      System.get_env("TOKEN_SIGNING_SECRET") ||
-        raise("Missing environment variable `TOKEN_SIGNING_SECRET`!")
+    access_token_signing_secret:
+      System.get_env("ACCESS_TOKEN_SIGNING_SECRET") ||
+        raise("Missing environment variable `ACCESS_TOKEN_SIGNING_SECRET`!")
 
   config :kiddo, :auth_providers,
     google: [

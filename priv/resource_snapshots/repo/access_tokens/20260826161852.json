@@ -69,7 +69,7 @@
           "global": null,
           "strategy": null
         },
-        "name": "tokens_session_id_fkey",
+        "name": "access_tokens_session_id_fkey",
         "on_delete": null,
         "on_update": null,
         "primary_key?": true,
@@ -124,7 +124,7 @@
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "1E3956E5E09DD6546B2C297BBAB246E8997C4AED60B65941F4573EC2913A54A5",
+  "hash": "FC10F0D7CA412CB9F12CCED4A8CF263B82868D74743902AE9672F03C5B2C7FD9",
   "identities": [],
   "multitenancy": {
     "attribute": null,
@@ -133,5 +133,5 @@
   },
   "repo": "Elixir.Kiddo.Repo",
   "schema": null,
-  "table": "tokens"
+  "table": "access_tokens"
 }

@@ -73,7 +73,7 @@ The identity provider (Apple or Google) is extracted from the ID Token. No need 
 
 Requires the env vars `GOOGLE_CLIENT_ID` and `APPLE_CLIENT_ID`.
 
-### Exchange a Token
+### Exchange an ID Token
 
 ```sh
 curl http://localhost:4000/auth/token \

@@ -1,4 +1,4 @@
-defmodule Kiddo.Accounts.Auth.Token do
+defmodule Kiddo.Accounts.Auth.AccessToken do
   use Ash.Resource,
     otp_app: :kiddo,
     domain: Kiddo.Accounts,
@@ -7,7 +7,7 @@ defmodule Kiddo.Accounts.Auth.Token do
     extensions: [AshAuthentication.TokenResource]
 
   postgres do
-    table "tokens"
+    table "access_tokens"
     repo Kiddo.Repo
   end
 
@@ -15,12 +15,12 @@ defmodule Kiddo.Accounts.Auth.Token do
     defaults [:read]
 
     read :expired do
-      description "Look up all expired tokens."
+      description "Look up all expired access tokens."
       filter expr(expires_at < now())
     end
 
     read :get_token do
-      description "Look up a token by JTI or token, and an optional purpose."
+      description "Look up an access token by JTI or token, and an optional purpose."
       get? true
       argument :token, :string, sensitive?: true
       argument :jti, :string, sensitive?: true
@@ -30,7 +30,7 @@ defmodule Kiddo.Accounts.Auth.Token do
     end
 
     action :revoked?, :boolean do
-      description "Returns true if a revocation token is found for the provided token"
+      description "Returns true if a revocation record is found for the provided access token"
       argument :token, :string, sensitive?: true
       argument :jti, :string, sensitive?: true
 
@@ -38,7 +38,7 @@ defmodule Kiddo.Accounts.Auth.Token do
     end
 
     create :revoke_token do
-      description "Revoke a token. Creates a revocation token corresponding to the provided token."
+      description "Revoke an access token. Creates a revocation record corresponding to the provided access token."
       accept [:extra_data]
       argument :token, :string, allow_nil?: false, sensitive?: true
 
@@ -46,7 +46,7 @@ defmodule Kiddo.Accounts.Auth.Token do
     end
 
     create :revoke_jti do
-      description "Revoke a token by JTI. Creates a revocation token corresponding to the provided jti."
+      description "Revoke an access token by JTI. Creates a revocation record corresponding to the provided JTI."
       accept [:extra_data]
       argument :subject, :string, allow_nil?: false, sensitive?: true
       argument :jti, :string, allow_nil?: false, sensitive?: true
@@ -55,20 +55,20 @@ defmodule Kiddo.Accounts.Auth.Token do
     end
 
     create :store_token do
-      description "Stores a token used for the provided purpose."
+      description "Stores an access token used for the provided purpose."
       accept [:extra_data, :purpose]
       argument :token, :string, allow_nil?: false, sensitive?: true
       change AshAuthentication.TokenResource.StoreTokenChange
-      change Kiddo.Accounts.Auth.Changes.StoreTokenChange
+      change Kiddo.Accounts.Auth.Changes.StoreAccessTokenChange
     end
 
     destroy :expunge_expired do
-      description "Deletes expired tokens."
+      description "Deletes expired access tokens."
       change filter(expr(expires_at < now()))
     end
 
     update :revoke_all_stored_for_subject do
-      description "Revokes all stored tokens for a specific subject."
+      description "Revokes all stored access tokens for a specific subject."
       accept [:extra_data]
       argument :subject, :string, allow_nil?: false, sensitive?: true
       change AshAuthentication.TokenResource.RevokeAllStoredForSubjectChange
@@ -87,7 +87,7 @@ defmodule Kiddo.Accounts.Auth.Token do
 
   policies do
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
-      description "AshAuthentication can interact with the token resource"
+      description "AshAuthentication can interact with the access-token resource"
       authorize_if always()
     end
   end

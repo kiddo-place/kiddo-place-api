@@ -49,7 +49,7 @@ defmodule Kiddo.Accounts do
         ]
     end
 
-    resource Kiddo.Accounts.Auth.Token
+    resource Kiddo.Accounts.Auth.AccessToken
 
     resource Kiddo.Accounts.Auth.RefreshToken do
       define :find_refresh_token_by_token,

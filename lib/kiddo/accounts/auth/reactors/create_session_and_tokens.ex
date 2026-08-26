@@ -32,7 +32,7 @@ defmodule Kiddo.Accounts.Auth.Reactors.CreateSessionAndTokens do
           {:ok, %{access_token: access_token, access_claims: access_claims}}
 
         :error ->
-          {:error, :token_issue_failed}
+          {:error, :access_token_issue_failed}
       end
     end
   end
@@ -68,7 +68,7 @@ defmodule Kiddo.Accounts.Auth.Reactors.CreateSessionAndTokens do
     authorize? false
   end
 
-  step :token_result do
+  step :session_result do
     argument :access_token, result(:issue_access_token, [:access_token])
     argument :access_claims, result(:issue_access_token, [:access_claims])
     argument :refresh_token, result(:generate_refresh_token, [:refresh_token])
@@ -85,5 +85,5 @@ defmodule Kiddo.Accounts.Auth.Reactors.CreateSessionAndTokens do
     end
   end
 
-  return :token_result
+  return :session_result
 end

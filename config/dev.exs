@@ -54,7 +54,7 @@ config :kiddo, KiddoWeb.Endpoint,
 # different ports.
 
 # Enable dev routes for dashboard and mailbox
-config :kiddo, dev_routes: true, token_signing_secret: "t6jo8pnd7PyF2JS6GrWFhYCjojzyGfdR"
+config :kiddo, dev_routes: true, access_token_signing_secret: "t6jo8pnd7PyF2JS6GrWFhYCjojzyGfdR"
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"

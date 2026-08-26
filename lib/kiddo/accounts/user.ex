@@ -15,7 +15,7 @@ defmodule Kiddo.Accounts.User do
 
     tokens do
       enabled? true
-      token_resource Kiddo.Accounts.Auth.Token
+      token_resource Kiddo.Accounts.Auth.AccessToken
       token_lifetime 1
       signing_secret Kiddo.Secrets
       store_all_tokens? true

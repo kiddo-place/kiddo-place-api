@@ -7,6 +7,6 @@ defmodule Kiddo.Secrets do
         _opts,
         _context
       ) do
-    Application.fetch_env(:kiddo, :token_signing_secret)
+    Application.fetch_env(:kiddo, :access_token_signing_secret)
   end
 end

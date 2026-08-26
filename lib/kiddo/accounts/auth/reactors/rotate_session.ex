@@ -85,7 +85,7 @@ defmodule Kiddo.Accounts.Auth.Reactors.RotateSession do
               {:ok, %{access_token: access_token, access_claims: access_claims}}
 
             :error ->
-              {:error, :token_issue_failed}
+              {:error, :access_token_issue_failed}
           end
         end
       end

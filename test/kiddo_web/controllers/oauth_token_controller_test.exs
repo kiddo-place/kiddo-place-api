@@ -5,7 +5,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
   import Ash.Expr
 
-  alias Kiddo.Accounts.Auth.{RefreshToken, Token}
+  alias Kiddo.Accounts.Auth.{AccessToken, RefreshToken}
 
   @phone_number "+491234567890"
   @sms_grant_type "https://api.kiddo.place/auth/grant-type/sms-otp"
@@ -43,7 +43,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
   end
 
   describe "SMS OTP grant" do
-    test "exchanges an SMS code for an OAuth bearer token", %{conn: _conn} do
+    test "exchanges an SMS code for an OAuth bearer access token", %{conn: _conn} do
       conn =
         form_post(build_conn(), "/auth/token", %{
           grant_type: @sms_grant_type,
@@ -52,14 +52,14 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
         })
 
       assert %{
-               "access_token" => token,
+               "access_token" => access_token,
                "expires_in" => expires_in,
                "refresh_token" => refresh_token,
                "refresh_token_expires_in" => refresh_token_expires_in,
                "token_type" => "Bearer"
              } = json_response(conn, 200)
 
-      assert is_binary(token)
+      assert is_binary(access_token)
       assert is_integer(expires_in)
       assert expires_in in 3590..3600
       assert is_binary(refresh_token)
@@ -85,7 +85,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
   describe "refresh_token grant" do
     test "rotates a refresh token and revokes its family when it is reused", %{conn: conn} do
       %{"access_token" => original_access_token, "refresh_token" => refresh_token} =
-        issue_sms_tokens(conn)
+        issue_token_pair(conn)
 
       conn =
         form_post(build_conn(), "/auth/token", %{
@@ -98,8 +98,8 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
       assert replacement != refresh_token
       assert is_binary(access_token)
-      refute token_revoked?(original_access_token)
-      refute token_revoked?(access_token)
+      refute access_token_revoked?(original_access_token)
+      refute access_token_revoked?(access_token)
 
       assert {:ok, [consumed_token]} = find_refresh_token(refresh_token)
       assert %DateTime{} = consumed_token.consumed_at
@@ -117,17 +117,17 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
       assert %DateTime{} = consumed_token.revoked_at
       assert {:ok, [replacement_token]} = find_refresh_token(replacement)
       assert %DateTime{} = replacement_token.revoked_at
-      assert token_revoked?(original_access_token)
-      assert token_revoked?(access_token)
+      assert access_token_revoked?(original_access_token)
+      assert access_token_revoked?(access_token)
     end
   end
 
   describe "token revocation endpoint" do
     test "revokes refresh tokens through the RFC 7009 endpoint", %{conn: conn} do
       %{"access_token" => access_token, "refresh_token" => refresh_token} =
-        issue_sms_tokens(conn)
+        issue_token_pair(conn)
 
-      %{"access_token" => other_access_token} = issue_sms_tokens(build_conn())
+      %{"access_token" => other_access_token} = issue_token_pair(build_conn())
 
       conn =
         form_post(build_conn(), "/auth/revoke", %{
@@ -137,8 +137,8 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
       assert response(conn, 200) == ""
       assert get_resp_header(conn, "cache-control") == ["no-store"]
-      assert token_revoked?(access_token)
-      refute token_revoked?(other_access_token)
+      assert access_token_revoked?(access_token)
+      refute access_token_revoked?(other_access_token)
 
       conn =
         form_post(build_conn(), "/auth/token", %{
@@ -150,7 +150,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
     end
 
     test "revokes access tokens through the RFC 7009 endpoint", %{conn: conn} do
-      %{"access_token" => access_token} = issue_sms_tokens(conn)
+      %{"access_token" => access_token} = issue_token_pair(conn)
 
       conn =
         form_post(conn, "/auth/revoke", %{
@@ -160,7 +160,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
       assert response(conn, 200) == ""
 
-      assert AshAuthentication.TokenResource.token_revoked?(Token, access_token,
+      assert AshAuthentication.TokenResource.token_revoked?(AccessToken, access_token,
                domain: Kiddo.Accounts,
                context: %{private: %{ash_authentication?: true}}
              )
@@ -189,8 +189,10 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
           nonce: "test-nonce"
         })
 
-      assert %{"access_token" => token, "token_type" => "Bearer"} = json_response(conn, 200)
-      assert is_binary(token)
+      assert %{"access_token" => access_token, "token_type" => "Bearer"} =
+               json_response(conn, 200)
+
+      assert is_binary(access_token)
     end
 
     test "exchanges an Apple ID token", %{conn: conn, signing_key: signing_key} do
@@ -205,8 +207,10 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
           nonce: "test-nonce"
         })
 
-      assert %{"access_token" => token, "token_type" => "Bearer"} = json_response(conn, 200)
-      assert is_binary(token)
+      assert %{"access_token" => access_token, "token_type" => "Bearer"} =
+               json_response(conn, 200)
+
+      assert is_binary(access_token)
     end
 
     test "requires the ID token nonce", %{conn: conn, signing_key: signing_key} do
@@ -230,7 +234,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
     |> post(path, URI.encode_query(params))
   end
 
-  defp issue_sms_tokens(conn) do
+  defp issue_token_pair(conn) do
     conn =
       form_post(conn, "/auth/token", %{
         grant_type: @sms_grant_type,
@@ -241,8 +245,8 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
     json_response(conn, 200)
   end
 
-  defp find_refresh_token(token) do
-    token_hash = :crypto.hash(:sha256, token)
+  defp find_refresh_token(refresh_token) do
+    token_hash = :crypto.hash(:sha256, refresh_token)
 
     query =
       RefreshToken
@@ -255,8 +259,8 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
     )
   end
 
-  defp token_revoked?(token) do
-    AshAuthentication.TokenResource.token_revoked?(Token, token,
+  defp access_token_revoked?(access_token) do
+    AshAuthentication.TokenResource.token_revoked?(AccessToken, access_token,
       domain: Kiddo.Accounts,
       context: %{private: %{ash_authentication?: true}}
     )

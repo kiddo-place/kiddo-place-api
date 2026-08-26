@@ -4,10 +4,10 @@ defmodule Kiddo.Accounts.Auth.SessionTest do
   require Ash.Query
   import Ash.Expr
 
-  alias Kiddo.Accounts.Auth.{RefreshToken, Session, Token}
+  alias Kiddo.Accounts.Auth.{AccessToken, RefreshToken, Session}
   alias Kiddo.Accounts.Auth
 
-  test "issues and rotates a token pair" do
+  test "issues and rotates an access and refresh token pair" do
     assert {:ok, user} =
              Kiddo.Accounts.find_or_create_user_from_identity(
                "test",
@@ -29,7 +29,7 @@ defmodule Kiddo.Accounts.Auth.SessionTest do
     assert {:ok, [stored_refresh_token]} = find_refresh_token(original.refresh_token)
 
     assert {:ok, stored_access_token} =
-             Ash.get(Token, original.access_claims["jti"], read_options())
+             Ash.get(AccessToken, original.access_claims["jti"], read_options())
 
     assert stored_refresh_token.session_id == session.id
     assert stored_access_token.session_id == session.id
@@ -58,13 +58,13 @@ defmodule Kiddo.Accounts.Auth.SessionTest do
                %{"sub" => Ecto.UUID.generate()}
              )
 
-    assert {:ok, tokens} = Kiddo.Accounts.issue_session_for_user(user.id)
+    assert {:ok, token_pair} = Kiddo.Accounts.issue_session_for_user(user.id)
 
     assert {:ok, refresh_token} =
-             Kiddo.Accounts.find_refresh_token_by_token(tokens.refresh_token)
+             Kiddo.Accounts.find_refresh_token_by_token(token_pair.refresh_token)
 
     assert refresh_token.session_id
-    assert :ok = Auth.revoke_token(tokens.refresh_token, "refresh_token")
+    assert :ok = Auth.revoke_token(token_pair.refresh_token, "refresh_token")
 
     assert {:ok, [session]} = find_session(user.id)
     assert session.status == :revoked
@@ -83,8 +83,8 @@ defmodule Kiddo.Accounts.Auth.SessionTest do
     )
   end
 
-  defp find_refresh_token(token) do
-    token_hash = :crypto.hash(:sha256, token)
+  defp find_refresh_token(refresh_token) do
+    token_hash = :crypto.hash(:sha256, refresh_token)
 
     RefreshToken
     |> Ash.Query.new()

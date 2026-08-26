@@ -37,10 +37,10 @@ defmodule Kiddo.Accounts.AuthTest do
     {:ok, signing_key: signing_key}
   end
 
-  test "exchanges a verified SMS code for a token pair" do
-    assert {:ok, tokens} = Auth.exchange_sms_code(@phone_number, "123456")
+  test "exchanges a verified SMS code for an access and refresh token pair" do
+    assert {:ok, token_pair} = Auth.exchange_sms_code(@phone_number, "123456")
 
-    assert_token_pair(tokens)
+    assert_access_and_refresh_tokens(token_pair)
   end
 
   test "returns the provider error when the SMS code is invalid" do
@@ -52,13 +52,16 @@ defmodule Kiddo.Accounts.AuthTest do
              Auth.exchange_oidc_token("urn:unsupported", "subject-token", "nonce")
   end
 
-  test "exchanges a verified OIDC ID token for a token pair", %{signing_key: signing_key} do
+  test "exchanges a verified OIDC ID token for an access and refresh token pair", %{
+    signing_key: signing_key
+  } do
     subject_token =
       id_token(signing_key, "https://accounts.google.com", "google-user", "google-client-id")
 
-    assert {:ok, tokens} = Auth.exchange_oidc_token(@id_token_type, subject_token, "test-nonce")
+    assert {:ok, token_pair} =
+             Auth.exchange_oidc_token(@id_token_type, subject_token, "test-nonce")
 
-    assert_token_pair(tokens)
+    assert_access_and_refresh_tokens(token_pair)
   end
 
   test "rotates and revokes refresh tokens" do
@@ -77,7 +80,7 @@ defmodule Kiddo.Accounts.AuthTest do
     assert :ok = Auth.revoke_token(access_token, "access_token")
   end
 
-  defp assert_token_pair(%{
+  defp assert_access_and_refresh_tokens(%{
          access_token: access_token,
          access_claims: access_claims,
          refresh_token: refresh_token,

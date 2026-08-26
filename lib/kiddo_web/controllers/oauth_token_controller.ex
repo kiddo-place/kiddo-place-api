@@ -11,8 +11,8 @@ defmodule KiddoWeb.OAuthTokenController do
   def create(conn, %{"grant_type" => @sms_grant_type} = params) do
     with {:ok, phone_number} <- required_param(params, "phone_number"),
          {:ok, code} <- required_param(params, "code"),
-         {:ok, tokens} <- Auth.exchange_sms_code(phone_number, code) do
-      token_response(conn, tokens)
+         {:ok, token_pair} <- Auth.exchange_sms_code(phone_number, code) do
+      token_response(conn, token_pair)
     else
       {:error, {:missing_param, param}} ->
         oauth_error(conn, "invalid_request", "Missing required parameter: #{param}.")
@@ -34,8 +34,8 @@ defmodule KiddoWeb.OAuthTokenController do
     with {:ok, subject_token_type} <- required_param(params, "subject_token_type"),
          {:ok, subject_token} <- required_param(params, "subject_token"),
          {:ok, nonce} <- required_param(params, "nonce"),
-         {:ok, tokens} <- Auth.exchange_oidc_token(subject_token_type, subject_token, nonce) do
-      token_response(conn, tokens)
+         {:ok, token_pair} <- Auth.exchange_oidc_token(subject_token_type, subject_token, nonce) do
+      token_response(conn, token_pair)
     else
       {:error, {:missing_param, param}} ->
         oauth_error(conn, "invalid_request", "Missing required parameter: #{param}.")
@@ -58,8 +58,8 @@ defmodule KiddoWeb.OAuthTokenController do
 
   def create(conn, %{"grant_type" => @refresh_token_grant_type} = params) do
     with {:ok, refresh_token} <- required_param(params, "refresh_token"),
-         {:ok, tokens} <- Auth.rotate_refresh_token(refresh_token) do
-      token_response(conn, tokens)
+         {:ok, token_pair} <- Auth.rotate_refresh_token(refresh_token) do
+      token_response(conn, token_pair)
     else
       {:error, {:missing_param, param}} ->
         oauth_error(conn, "invalid_request", "Missing required parameter: #{param}.")
@@ -84,6 +84,7 @@ defmodule KiddoWeb.OAuthTokenController do
       conn
       |> put_resp_header("cache-control", "no-store")
       |> put_resp_header("pragma", "no-cache")
+      # empty body is intentional! https://www.rfc-editor.org/info/rfc7009/#section-2.2
       |> send_resp(200, "")
     else
       {:error, {:missing_param, param}} ->

@@ -1,6 +1,6 @@
 import Config
 config :kiddo, Oban, testing: :manual
-config :kiddo, token_signing_secret: "lFj+7IwlBj7+bNFSufKUtIPlYYO/kG8W"
+config :kiddo, access_token_signing_secret: "lFj+7IwlBj7+bNFSufKUtIPlYYO/kG8W"
 config :bcrypt_elixir, log_rounds: 1
 config :ash, policies: [show_policy_breakdowns?: true], disable_async?: true
 
