@@ -1,6 +1,8 @@
 defmodule Kiddo.Accounts.Auth.VerificationTest do
   use Kiddo.DataCase, async: false
 
+  import Kiddo.AuthTestHelpers
+
   alias Kiddo.Accounts.Auth.Verification
   alias Kiddo.Accounts.Auth.VerificationProvider
   alias Kiddo.Accounts.Auth
@@ -9,7 +11,7 @@ defmodule Kiddo.Accounts.Auth.VerificationTest do
   @real_recipient "+491637431993"
 
   test "creates a pending verification with a development provider" do
-    assert {:ok, verification} = Auth.request_verification(@test_recipient)
+    assert {:ok, verification} = Auth.request_verification(@test_recipient, test_ip_address())
 
     assert verification.type == :sms_test
     assert verification.recipient == @test_recipient
@@ -21,7 +23,7 @@ defmodule Kiddo.Accounts.Auth.VerificationTest do
   end
 
   test "exchanges a verified code and consumes the verification" do
-    assert {:ok, verification} = Auth.request_verification(@test_recipient)
+    assert {:ok, verification} = Auth.request_verification(@test_recipient, test_ip_address())
     assert {:ok, token_pair} = Auth.exchange_verification_code(verification.id, "123456")
     assert is_binary(token_pair.access_token)
 
@@ -34,7 +36,7 @@ defmodule Kiddo.Accounts.Auth.VerificationTest do
   end
 
   test "counts invalid codes and permanently fails after ten attempts" do
-    assert {:ok, verification} = Auth.request_verification(@test_recipient)
+    assert {:ok, verification} = Auth.request_verification(@test_recipient, test_ip_address())
 
     for _attempt <- 1..9 do
       assert {:error, :invalid_code} =
@@ -86,7 +88,7 @@ defmodule Kiddo.Accounts.Auth.VerificationTest do
     on_exit(fn -> Application.put_env(:kiddo, :verification_test_recipients, old_recipients) end)
     Application.put_env(:kiddo, :verification_test_recipients, %{})
 
-    assert {:ok, verification} = Auth.request_verification(@real_recipient)
+    assert {:ok, verification} = Auth.request_verification(@real_recipient, test_ip_address())
     assert verification.type == :sms_code_store
     assert {:ok, code} = Verification.CodeStore.current_code(verification.id)
     assert VerificationProvider.development?()
@@ -127,7 +129,7 @@ defmodule Kiddo.Accounts.Auth.VerificationTest do
       end
     end)
 
-    assert {:ok, verification} = Auth.request_verification(@real_recipient)
+    assert {:ok, verification} = Auth.request_verification(@real_recipient, test_ip_address())
     assert verification.type == :sms_bird
     assert verification.provider_reference == "bird-verification-id"
   end

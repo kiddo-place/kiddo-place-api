@@ -38,14 +38,14 @@ defmodule Kiddo.Accounts.AuthTest do
   end
 
   test "exchanges a verified code for an access and refresh token pair" do
-    assert {:ok, verification} = Auth.request_verification(@recipient)
+    assert {:ok, verification} = Auth.request_verification(@recipient, test_ip_address())
     assert {:ok, token_pair} = Auth.exchange_verification_code(verification.id, "123456")
 
     assert_access_and_refresh_tokens(token_pair)
   end
 
   test "returns the provider error when the code is invalid" do
-    assert {:ok, verification} = Auth.request_verification(@recipient)
+    assert {:ok, verification} = Auth.request_verification(@recipient, test_ip_address())
     assert {:error, :invalid_code} = Auth.exchange_verification_code(verification.id, "000000")
   end
 
@@ -67,7 +67,7 @@ defmodule Kiddo.Accounts.AuthTest do
   end
 
   test "rotates and revokes refresh tokens" do
-    assert {:ok, verification} = Auth.request_verification(@recipient)
+    assert {:ok, verification} = Auth.request_verification(@recipient, test_ip_address())
     assert {:ok, original} = Auth.exchange_verification_code(verification.id, "123456")
     assert {:ok, replacement} = Auth.rotate_refresh_token(original.refresh_token)
     assert replacement.refresh_token != original.refresh_token
@@ -77,7 +77,7 @@ defmodule Kiddo.Accounts.AuthTest do
   end
 
   test "revokes access tokens through the authentication boundary" do
-    assert {:ok, verification} = Auth.request_verification(@recipient)
+    assert {:ok, verification} = Auth.request_verification(@recipient, test_ip_address())
 
     assert {:ok, %{access_token: access_token}} =
              Auth.exchange_verification_code(verification.id, "123456")

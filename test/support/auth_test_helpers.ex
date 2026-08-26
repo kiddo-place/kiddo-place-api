@@ -1,4 +1,8 @@
 defmodule Kiddo.AuthTestHelpers do
+  def test_ip_address do
+    "test-ip-#{inspect(self())}"
+  end
+
   def id_token(signing_key, issuer, subject, audience, nonce \\ "test-nonce") do
     now = System.system_time(:second)
 

@@ -3,7 +3,8 @@ defmodule Kiddo.Accounts.Auth.Verification do
     otp_app: :kiddo,
     domain: Kiddo.Accounts,
     data_layer: AshPostgres.DataLayer,
-    authorizers: [Ash.Policy.Authorizer]
+    authorizers: [Ash.Policy.Authorizer],
+    extensions: [AshRateLimiter]
 
   postgres do
     table "verifications"
@@ -13,6 +14,16 @@ defmodule Kiddo.Accounts.Auth.Verification do
       index [:status]
       index [:expires_at]
     end
+  end
+
+  rate_limit do
+    backend Kiddo.RateLimiter
+
+    action :create,
+      limit: 10,
+      per: :timer.minutes(10),
+      key: &Kiddo.RateLimiter.verification_key/2,
+      on: :before_transaction
   end
 
   actions do

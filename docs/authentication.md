@@ -13,6 +13,8 @@ After successful authentication, a token pair will be returned. The user is auto
 
 ### Request a verification code
 
+Attention: Rate limited to 10 verifications in 10 minutes.
+
 ```sh
 curl http://localhost:4000/auth/verifications \
   --json '{"recipient":"+491234567890"}'

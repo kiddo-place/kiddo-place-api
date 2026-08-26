@@ -3,6 +3,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
   require Ash.Query
 
+  import Kiddo.AuthTestHelpers, only: [test_ip_address: 0]
   import Ash.Expr
 
   alias Kiddo.Accounts.Auth.{AccessToken, RefreshToken}
@@ -45,7 +46,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
   describe "OTP verification grant" do
     test "exchanges a verification code for an OAuth bearer access token", %{conn: _conn} do
-      {:ok, verification} = Auth.request_verification(@recipient)
+      {:ok, verification} = Auth.request_verification(@recipient, test_ip_address())
 
       conn =
         form_post(build_conn(), "/auth/token", %{
@@ -74,7 +75,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
     end
 
     test "rejects an invalid verification grant", %{conn: conn} do
-      {:ok, verification} = Auth.request_verification(@recipient)
+      {:ok, verification} = Auth.request_verification(@recipient, test_ip_address())
 
       conn =
         form_post(conn, "/auth/token", %{
@@ -240,7 +241,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
   end
 
   defp issue_token_pair(conn) do
-    {:ok, verification} = Auth.request_verification(@recipient)
+    {:ok, verification} = Auth.request_verification(@recipient, test_ip_address())
 
     conn =
       form_post(conn, "/auth/token", %{

@@ -9,6 +9,8 @@ import Config
 
 config :ash_oban, pro?: false
 
+config :kiddo, :ash_rate_limiter, hammer: Kiddo.RateLimiter
+
 config :kiddo, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,

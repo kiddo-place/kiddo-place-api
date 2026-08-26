@@ -1,6 +1,7 @@
 [
   import_deps: [
     :ash_oban,
+    :ash_rate_limiter,
     :oban,
     :ash_admin,
     :ash_authentication,

@@ -14,14 +14,13 @@ defmodule Kiddo.Accounts.Auth do
   @max_verification_attempts 10
   @authentication_context %{private: %{ash_authentication?: true}}
 
-  @spec request_verification(String.t()) ::
+  @spec request_verification(String.t(), tuple() | String.t()) ::
           {:ok, Verification.t()} | {:error, term()}
-  def request_verification(recipient) do
+  def request_verification(recipient, ip_address) do
     with :ok <- validate_recipient(recipient),
          type <- verification_type(recipient),
          expires_at <- DateTime.add(DateTime.utc_now(), verification_lifetime(), :second),
-         {:ok, verification} <-
-           Kiddo.Accounts.create_verification(type, recipient, expires_at),
+         {:ok, verification} <- create_verification(type, recipient, expires_at, ip_address),
          {:ok, verification} <- request_and_store_provider_reference(verification) do
       {:ok, verification}
     else
@@ -177,6 +176,36 @@ defmodule Kiddo.Accounts.Auth do
   defp store_provider_reference(verification, provider_reference) do
     Kiddo.Accounts.set_verification_provider_reference(verification, provider_reference)
   end
+
+  defp create_verification(type, recipient, expires_at, ip_address) do
+    case Kiddo.Accounts.create_verification(type, recipient, expires_at,
+           context: Map.put(@authentication_context, :ip_address, ip_address)
+         ) do
+      {:ok, verification} ->
+        {:ok, verification}
+
+      {:error, error} ->
+        {:error, normalize_verification_error(error)}
+    end
+  end
+
+  defp normalize_verification_error(%AshRateLimiter.LimitExceeded{}),
+    do: :rate_limit_exceeded
+
+  defp normalize_verification_error(%{errors: errors} = error) when is_list(errors) do
+    if Enum.any?(errors, &rate_limit_error?/1),
+      do: :rate_limit_exceeded,
+      else: error
+  end
+
+  defp normalize_verification_error(error), do: error
+
+  defp rate_limit_error?(%AshRateLimiter.LimitExceeded{}), do: true
+
+  defp rate_limit_error?(%{errors: errors}) when is_list(errors),
+    do: Enum.any?(errors, &rate_limit_error?/1)
+
+  defp rate_limit_error?(_error), do: false
 
   defp request_and_store_provider_reference(verification) do
     case VerificationProvider.request(verification) do

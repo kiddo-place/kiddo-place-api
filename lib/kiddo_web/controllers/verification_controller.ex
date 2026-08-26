@@ -5,7 +5,7 @@ defmodule KiddoWeb.VerificationController do
 
   def create(conn, params) do
     with {:ok, recipient} <- fetch_param(params, "recipient"),
-         {:ok, verification} <- Auth.request_verification(recipient) do
+         {:ok, verification} <- Auth.request_verification(recipient, conn.remote_ip) do
       conn
       |> put_status(:created)
       |> json(%{
@@ -21,6 +21,9 @@ defmodule KiddoWeb.VerificationController do
 
       {:error, :invalid_recipient} ->
         json_error(conn, 422, "invalid_request")
+
+      {:error, :rate_limit_exceeded} ->
+        json_error(conn, 429, "rate_limit_exceeded")
 
       {:error, _reason} ->
         json_error(conn, 503, "verification_unavailable")
