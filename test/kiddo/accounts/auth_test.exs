@@ -6,7 +6,7 @@ defmodule Kiddo.Accounts.AuthTest do
   alias Kiddo.Accounts.Auth
 
   @id_token_type "urn:ietf:params:oauth:token-type:id_token"
-  @phone_number "+491234567890"
+  @recipient "+491234567890"
 
   setup do
     old_auth_providers = Application.get_env(:kiddo, :auth_providers)
@@ -37,14 +37,16 @@ defmodule Kiddo.Accounts.AuthTest do
     {:ok, signing_key: signing_key}
   end
 
-  test "exchanges a verified SMS code for an access and refresh token pair" do
-    assert {:ok, token_pair} = Auth.exchange_sms_code(@phone_number, "123456")
+  test "exchanges a verified code for an access and refresh token pair" do
+    assert {:ok, verification} = Auth.request_verification(@recipient)
+    assert {:ok, token_pair} = Auth.exchange_verification_code(verification.id, "123456")
 
     assert_access_and_refresh_tokens(token_pair)
   end
 
-  test "returns the provider error when the SMS code is invalid" do
-    assert {:error, :invalid_code} = Auth.exchange_sms_code(@phone_number, "000000")
+  test "returns the provider error when the code is invalid" do
+    assert {:ok, verification} = Auth.request_verification(@recipient)
+    assert {:error, :invalid_code} = Auth.exchange_verification_code(verification.id, "000000")
   end
 
   test "rejects unsupported subject token types" do
@@ -65,7 +67,8 @@ defmodule Kiddo.Accounts.AuthTest do
   end
 
   test "rotates and revokes refresh tokens" do
-    assert {:ok, original} = Auth.exchange_sms_code(@phone_number, "123456")
+    assert {:ok, verification} = Auth.request_verification(@recipient)
+    assert {:ok, original} = Auth.exchange_verification_code(verification.id, "123456")
     assert {:ok, replacement} = Auth.rotate_refresh_token(original.refresh_token)
     assert replacement.refresh_token != original.refresh_token
 
@@ -74,8 +77,10 @@ defmodule Kiddo.Accounts.AuthTest do
   end
 
   test "revokes access tokens through the authentication boundary" do
+    assert {:ok, verification} = Auth.request_verification(@recipient)
+
     assert {:ok, %{access_token: access_token}} =
-             Auth.exchange_sms_code(@phone_number, "123456")
+             Auth.exchange_verification_code(verification.id, "123456")
 
     assert :ok = Auth.revoke_token(access_token, "access_token")
   end

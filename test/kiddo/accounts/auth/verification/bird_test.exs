@@ -1,7 +1,8 @@
-defmodule Kiddo.Accounts.Auth.SMS.BirdTest do
+defmodule Kiddo.Accounts.Auth.Verification.BirdTest do
   use ExUnit.Case, async: false
 
-  alias Kiddo.Accounts.Auth.SMS.Bird
+  alias Kiddo.Accounts.Auth.Verification
+  alias Kiddo.Accounts.Auth.Verification.Bird
 
   setup do
     old_config = Application.get_env(:kiddo, :sms_bird)
@@ -33,8 +34,10 @@ defmodule Kiddo.Accounts.Auth.SMS.BirdTest do
       end
     end)
 
-    assert :ok = Bird.request_code("+14155552671")
-    assert :ok = Bird.verify_code("+14155552671", "123456")
+    verification = verification()
+
+    assert {:ok, "verification-id"} = Bird.request_code(verification)
+    assert :ok = Bird.verify_code(verification, "123456")
   end
 
   test "returns invalid_code when Bird rejects verification" do
@@ -42,6 +45,15 @@ defmodule Kiddo.Accounts.Auth.SMS.BirdTest do
       Req.Test.json(conn, %{"success" => false})
     end)
 
-    assert {:error, :invalid_code} = Bird.verify_code("+14155552671", "000000")
+    assert {:error, :invalid_code} = Bird.verify_code(verification(), "000000")
+  end
+
+  defp verification do
+    %Verification{
+      id: Ecto.UUID.generate(),
+      type: :sms_bird,
+      recipient: "+14155552671",
+      expires_at: DateTime.add(DateTime.utc_now(), 60, :second)
+    }
   end
 end

@@ -75,6 +75,69 @@ defmodule Kiddo.Accounts do
     resource Kiddo.Accounts.Auth.ApiKey
     resource Kiddo.Accounts.Profile
 
+    resource Kiddo.Accounts.Auth.Verification do
+      define :create_verification,
+        action: :create,
+        args: [:type, :recipient, :expires_at],
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+
+      define :get_verification_by_id,
+        action: :get_by_id,
+        args: [:id],
+        get?: true,
+        not_found_error?: false,
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+
+      define :set_verification_provider_reference,
+        action: :set_provider_reference,
+        args: [:provider_reference],
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+
+      define :record_verification_failed_attempt,
+        action: :record_failed_attempt,
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+
+      define :mark_verification_failed,
+        action: :mark_failed,
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+
+      define :mark_verification_verified,
+        action: :mark_verified,
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+
+      define :mark_verification_expired,
+        action: :mark_expired,
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+
+      define :destroy_verification,
+        action: :destroy,
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+    end
+
     resource Kiddo.Accounts.Auth.UserIdentity do
       define :find_user_identity_by_strategy_and_uid,
         action: :find_by_strategy_and_uid,

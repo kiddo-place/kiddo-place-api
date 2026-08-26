@@ -6,9 +6,10 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
   import Ash.Expr
 
   alias Kiddo.Accounts.Auth.{AccessToken, RefreshToken}
+  alias Kiddo.Accounts.Auth
 
-  @phone_number "+491234567890"
-  @sms_grant_type "https://api.kiddo.place/auth/grant-type/sms-otp"
+  @recipient "+491234567890"
+  @otp_verification_grant_type "https://api.kiddo.place/auth/grant-type/otp-verification"
   @token_exchange_grant_type "urn:ietf:params:oauth:grant-type:token-exchange"
   @refresh_token_grant_type "refresh_token"
   @id_token_type "urn:ietf:params:oauth:token-type:id_token"
@@ -42,12 +43,14 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
     {:ok, signing_key: signing_key}
   end
 
-  describe "SMS OTP grant" do
-    test "exchanges an SMS code for an OAuth bearer access token", %{conn: _conn} do
+  describe "OTP verification grant" do
+    test "exchanges a verification code for an OAuth bearer access token", %{conn: _conn} do
+      {:ok, verification} = Auth.request_verification(@recipient)
+
       conn =
         form_post(build_conn(), "/auth/token", %{
-          grant_type: @sms_grant_type,
-          phone_number: @phone_number,
+          grant_type: @otp_verification_grant_type,
+          verification_id: verification.id,
           code: "123456"
         })
 
@@ -70,11 +73,13 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
       refute stored_refresh_token.token_hash == refresh_token
     end
 
-    test "rejects an invalid SMS grant", %{conn: conn} do
+    test "rejects an invalid verification grant", %{conn: conn} do
+      {:ok, verification} = Auth.request_verification(@recipient)
+
       conn =
         form_post(conn, "/auth/token", %{
-          grant_type: @sms_grant_type,
-          phone_number: @phone_number,
+          grant_type: @otp_verification_grant_type,
+          verification_id: verification.id,
           code: "000000"
         })
 
@@ -235,10 +240,12 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
   end
 
   defp issue_token_pair(conn) do
+    {:ok, verification} = Auth.request_verification(@recipient)
+
     conn =
       form_post(conn, "/auth/token", %{
-        grant_type: @sms_grant_type,
-        phone_number: @phone_number,
+        grant_type: @otp_verification_grant_type,
+        verification_id: verification.id,
         code: "123456"
       })
 

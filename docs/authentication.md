@@ -1,21 +1,21 @@
 # Authentication
 
-## SMS Authentication
+## OTP Authentication
 
-SMS Authentication uses a 2 API calls:
+OTP authentication uses two API calls:
 
-1. A call to `/auth/sms/request_code` to request the OTP to a phone number
-2. A call to `/auth/token` with a custom OIDC grant type to verify the OTP
+1. A call to `/auth/verifications` to request a verification code
+2. A call to `/auth/token` with a custom OAuth grant type to verify the code
 
-The phone number must always be provided in E.164 format.
+SMS recipients must always be provided in E.164 format.
 
-After successful authentication, an access token will be returned. The user is automatically created if they don't yet exist.
+After successful authentication, a token pair will be returned. The user is automatically created if they don't yet exist.
 
-### Request a code
+### Request a verification code
 
 ```sh
-curl http://localhost:4000/auth/sms/request_code \
-  --json '{"phone_number":"+491234567890"}'
+curl http://localhost:4000/auth/verifications \
+  --json '{"recipient":"+491234567890"}'
 ```
 
 Response:
@@ -23,7 +23,9 @@ Response:
 ```json
 {
   "data": {
-    "status": "code_sent"
+    "id": "verification-uuid",
+    "status": "pending",
+    "expires_at": "2026-08-26T12:00:00Z"
   }
 }
 ```
@@ -32,8 +34,8 @@ Response:
 
 ```sh
 curl http://localhost:4000/auth/token \
-  --data-urlencode "grant_type=https://api.kiddo.place/auth/grant-type/sms-otp" \
-  --data-urlencode "phone_number=+491234567890" \
+  --data-urlencode "grant_type=https://api.kiddo.place/auth/grant-type/otp-verification" \
+  --data-urlencode "verification_id=verification-uuid" \
   --data-urlencode "code=123456"
 ```
 
@@ -49,13 +51,13 @@ Response:
 }
 ```
 
-### SMS Auth in Development
+### OTP Auth in Development
 
-In development, no real SMS will be sent. You can use whatever phone number. The OTP code will be logged to the console.
+In development, no real SMS will be sent. You can use any valid phone number. The verification code will be logged to the console.
 
-### Testing phone numbers
+### Testing recipients
 
-There's also list of hardcoded phone numbers that don't send a real SMS. These testing phone numbers are also used in production. They are used for example for Apple App Store Reviewers, so they can test the login without a real phone number.
+There is also a list of configured test recipients that don't send a real SMS. These recipients are also used in production, for example so Apple App Store reviewers can test login without a real phone number.
 
 | Phone #       | Code   | Usage   |
 | ------------- | ------ | ------- |
@@ -63,7 +65,7 @@ There's also list of hardcoded phone numbers that don't send a real SMS. These t
 
 ### SMS Verification Provider
 
-We use Bird Verify as SMS verification. Set the env var `BIRD_VERIFY_API_KEY`. To use real SMS verification in production, change the config to `sms_mode: :production`.
+We use Bird Verify as the production SMS provider. Set the env var `BIRD_VERIFY_API_KEY`. Real SMS verification is only enabled with the config `verification_mode: :production`.
 
 ## Social Auth
 
@@ -123,7 +125,7 @@ curl http://localhost:4000/auth/revoke \
 
 ## Errors
 
-### SMS Request: Invalid Phone Number
+### Verification Request: Invalid Recipient
 
 ```json
 {
@@ -133,12 +135,12 @@ curl http://localhost:4000/auth/revoke \
 }
 ```
 
-### SMS Token Exchange Grant: Invalid or Expired Code
+### OTP Token Exchange Grant: Invalid, Expired, or Unusable Code
 
 ```json
 {
   "error": "invalid_grant",
-  "error_description": "The SMS verification code is invalid or expired."
+  "error_description": "The verification code is invalid, expired, or no longer usable."
 }
 ```
 

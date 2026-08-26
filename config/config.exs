@@ -17,9 +17,9 @@ config :kiddo, Oban,
   plugins: [{Oban.Plugins.Cron, []}]
 
 config :kiddo,
-  sms_mode: :development,
-  sms_test_numbers: %{"+491234567890" => "123456"},
-  sms_verification_lifetime_seconds: 600,
+  verification_mode: :development,
+  verification_test_recipients: %{"+491234567890" => "123456"},
+  verification_lifetime_seconds: 600,
   auth_providers: [google: [], apple: []]
 
 config :mime,

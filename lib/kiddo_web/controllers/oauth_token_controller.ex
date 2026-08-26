@@ -4,21 +4,25 @@ defmodule KiddoWeb.OAuthTokenController do
   alias AshAuthentication.Jwt
   alias Kiddo.Accounts.Auth
 
-  @sms_grant_type "https://api.kiddo.place/auth/grant-type/sms-otp"
+  @otp_verification_grant_type "https://api.kiddo.place/auth/grant-type/otp-verification"
   @token_exchange_grant_type "urn:ietf:params:oauth:grant-type:token-exchange"
   @refresh_token_grant_type "refresh_token"
 
-  def create(conn, %{"grant_type" => @sms_grant_type} = params) do
-    with {:ok, phone_number} <- required_param(params, "phone_number"),
+  def create(conn, %{"grant_type" => @otp_verification_grant_type} = params) do
+    with {:ok, verification_id} <- required_param(params, "verification_id"),
          {:ok, code} <- required_param(params, "code"),
-         {:ok, token_pair} <- Auth.exchange_sms_code(phone_number, code) do
+         {:ok, token_pair} <- Auth.exchange_verification_code(verification_id, code) do
       token_response(conn, token_pair)
     else
       {:error, {:missing_param, param}} ->
         oauth_error(conn, "invalid_request", "Missing required parameter: #{param}.")
 
       {:error, _reason} ->
-        oauth_error(conn, "invalid_grant", "The SMS verification code is invalid or expired.")
+        oauth_error(
+          conn,
+          "invalid_grant",
+          "The verification code is invalid, expired, or no longer usable."
+        )
 
       :error ->
         oauth_error(

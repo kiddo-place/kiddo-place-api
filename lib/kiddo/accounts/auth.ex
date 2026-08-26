@@ -7,19 +7,48 @@ defmodule Kiddo.Accounts.Auth do
   """
 
   alias AshAuthentication.TokenResource.Actions
-  alias Kiddo.Accounts.Auth.{AccessToken, OIDC, SMS, Session}
+  alias Kiddo.Accounts.Auth.{AccessToken, OIDC, Session, Verification, VerificationProvider}
 
   @id_token_type "urn:ietf:params:oauth:token-type:id_token"
+  @verification_lifetime_seconds 600
+  @max_verification_attempts 10
   @authentication_context %{private: %{ash_authentication?: true}}
 
-  @spec exchange_sms_code(String.t(), String.t()) ::
+  @spec request_verification(String.t()) ::
+          {:ok, Verification.t()} | {:error, term()}
+  def request_verification(recipient) do
+    with :ok <- validate_recipient(recipient),
+         type <- verification_type(recipient),
+         expires_at <- DateTime.add(DateTime.utc_now(), verification_lifetime(), :second),
+         {:ok, verification} <-
+           Kiddo.Accounts.create_verification(type, recipient, expires_at),
+         {:ok, verification} <- request_and_store_provider_reference(verification) do
+      {:ok, verification}
+    else
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  @spec exchange_verification_code(String.t(), String.t()) ::
           {:ok, Session.session_result()} | {:error, term()}
-  def exchange_sms_code(phone_number, code) do
-    with :ok <- SMS.verify_code(phone_number, code),
-         {:ok, user} <-
-           Kiddo.Accounts.find_or_create_user_from_identity("sms", %{"sub" => phone_number}),
-         {:ok, token_pair} <- Kiddo.Accounts.issue_session_for_user(user.id) do
-      {:ok, token_pair}
+  def exchange_verification_code(verification_id, code) do
+    with {:ok, verification} <- get_verification(verification_id) do
+      case verify_pending_verification(verification, code) do
+        :ok ->
+          complete_verification(verification)
+
+        {:error, :invalid_code} = error ->
+          record_failed_attempt(verification)
+          error
+
+        {:error, :expired} = error ->
+          _ = Kiddo.Accounts.mark_verification_expired(verification)
+          error
+
+        {:error, reason} ->
+          {:error, reason}
+      end
     end
   end
 
@@ -120,4 +149,91 @@ defmodule Kiddo.Accounts.Auth do
 
   defp validate_subject_token_type(_subject_token_type),
     do: {:error, :unsupported_subject_token_type}
+
+  defp validate_recipient(recipient) do
+    if VerificationProvider.valid_recipient?(recipient),
+      do: :ok,
+      else: {:error, :invalid_recipient}
+  end
+
+  defp verification_type(recipient) do
+    cond do
+      VerificationProvider.test_recipient?(recipient) -> :sms_test
+      VerificationProvider.development?() -> :sms_code_store
+      true -> :sms_bird
+    end
+  end
+
+  defp verification_lifetime do
+    Application.get_env(
+      :kiddo,
+      :verification_lifetime_seconds,
+      @verification_lifetime_seconds
+    )
+  end
+
+  defp store_provider_reference(verification, nil), do: {:ok, verification}
+
+  defp store_provider_reference(verification, provider_reference) do
+    Kiddo.Accounts.set_verification_provider_reference(verification, provider_reference)
+  end
+
+  defp request_and_store_provider_reference(verification) do
+    case VerificationProvider.request(verification) do
+      {:ok, provider_reference} ->
+        case store_provider_reference(verification, provider_reference) do
+          {:ok, verification} ->
+            {:ok, verification}
+
+          {:error, reason} ->
+            _ = Kiddo.Accounts.destroy_verification(verification)
+            {:error, reason}
+        end
+
+      {:error, reason} ->
+        _ = Kiddo.Accounts.destroy_verification(verification)
+        {:error, reason}
+    end
+  end
+
+  defp get_verification(verification_id) do
+    case Kiddo.Accounts.get_verification_by_id(verification_id) do
+      {:ok, nil} -> {:error, :invalid_code}
+      result -> result
+    end
+  end
+
+  defp verify_pending_verification(%Verification{status: :pending} = verification, code) do
+    if DateTime.compare(DateTime.utc_now(), verification.expires_at) != :lt do
+      {:error, :expired}
+    else
+      VerificationProvider.verify(verification, code)
+    end
+  end
+
+  defp verify_pending_verification(_verification, _code), do: {:error, :invalid_code}
+
+  defp complete_verification(verification) do
+    with {:ok, _verification} <- Kiddo.Accounts.mark_verification_verified(verification),
+         {:ok, user} <-
+           Kiddo.Accounts.find_or_create_user_from_identity(
+             "sms",
+             %{"sub" => verification.recipient}
+           ),
+         {:ok, token_pair} <- Kiddo.Accounts.issue_session_for_user(user.id) do
+      {:ok, token_pair}
+    end
+  end
+
+  defp record_failed_attempt(verification) do
+    case Kiddo.Accounts.record_verification_failed_attempt(verification) do
+      {:ok, updated_verification}
+      when updated_verification.attempts >= @max_verification_attempts ->
+        _ = Kiddo.Accounts.mark_verification_failed(updated_verification)
+        :ok
+
+      _ ->
+        :ok
+    end
+  end
 end

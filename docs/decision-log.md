@@ -18,7 +18,7 @@ EU SaaS, simple API, good pricing.
 
 ash_authentication isn't super optimized for API authentication. It shines more when it comes to browser authentication. The library's authentication API is a bit... weird IMHO and not very standard. So the `/auth` endpoints mimic OIDC standards.
 
-## Custom OIDC Grant for SMS OTPs
+## Custom OAuth Grant for OTP Verification
 
 I know custom OIDC grants aren't super recommended because of the possible security risks by crafting your own OIDC grants. Our API is not open for the public, we don't have 3rd party clients, so the risk is lower. Using the same token exchange endpoint simplifies the code.
 

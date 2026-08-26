@@ -33,7 +33,7 @@ defmodule KiddoWeb.Router do
   scope "/auth", KiddoWeb do
     pipe_through [:api]
 
-    post "/sms/request_code", SmsAuthController, :request_code
+    post "/verifications", VerificationController, :create
     post "/token", OAuthTokenController, :create
     post "/revoke", OAuthTokenController, :revoke
   end
