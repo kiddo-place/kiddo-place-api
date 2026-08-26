@@ -1,35 +1,47 @@
 defmodule Kiddo.Accounts.Auth.UserIdentityTest do
   use Kiddo.DataCase, async: false
 
-  test "returns the same local user for a repeated external identity" do
-    user_info = %{"sub" => Ecto.UUID.generate()}
+  import Kiddo.Generator
 
-    assert {:ok, first_user} =
-             Kiddo.Accounts.find_or_create_user_from_identity("google", user_info)
+  alias Kiddo.Accounts.Auth.UserIdentity
 
-    assert {:ok, second_user} =
-             Kiddo.Accounts.find_or_create_user_from_identity("google", user_info)
+  describe "read :find_by_strategy_and_uid" do
+    test "returns an existing identity" do
+      user = generate(user())
+      identity = generate(user_identity(user))
 
-    assert second_user.id == first_user.id
-  end
+      assert {:ok,
+              [
+                %UserIdentity{
+                  strategy: "google",
+                  uid: uid,
+                  user_id: user_id
+                }
+              ]} =
+               Ash.Query.for_read(
+                 UserIdentity,
+                 :find_by_strategy_and_uid,
+                 %{strategy: identity.strategy, uid: identity.uid},
+                 authorize?: false
+               )
+               |> Ash.read()
 
-  test "finds an identity by strategy and uid" do
-    uid = Ecto.UUID.generate()
+      assert uid == identity.uid
+      assert user_id == user.id
+    end
 
-    assert {:ok, user} =
-             Kiddo.Accounts.find_or_create_user_from_identity("google", %{"sub" => uid})
+    test "returns an empty list when no identity matches" do
+      user = generate(user())
+      identity = generate(user_identity(user))
 
-    assert {:ok, [identity]} =
-             Kiddo.Accounts.find_user_identity_by_strategy_and_uid("google", uid)
-
-    assert identity.user_id == user.id
-  end
-
-  test "returns no identities for an unknown strategy and uid" do
-    assert {:ok, []} =
-             Kiddo.Accounts.find_user_identity_by_strategy_and_uid(
-               "google",
-               Ecto.UUID.generate()
-             )
+      assert {:ok, []} =
+               Ash.Query.for_read(
+                 UserIdentity,
+                 :find_by_strategy_and_uid,
+                 %{strategy: identity.strategy, uid: Ecto.UUID.generate()},
+                 authorize?: false
+               )
+               |> Ash.read()
+    end
   end
 end

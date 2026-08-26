@@ -7,9 +7,13 @@ defmodule Kiddo.Accounts do
 
   json_api do
     routes do
+      base_route "/users", Kiddo.Accounts.User do
+        get :me, route: "/me"
+      end
+
       base_route "/profiles", Kiddo.Accounts.Profile do
-        get :read
         post :create
+        patch :update
       end
     end
   end

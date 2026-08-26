@@ -23,6 +23,10 @@ defmodule Kiddo.Accounts.Profile do
       accept [:display_name, :locale, :kids]
       change relate_actor(:user)
     end
+
+    update :update do
+      accept [:display_name, :locale, :kids]
+    end
   end
 
   policies do
@@ -32,6 +36,10 @@ defmodule Kiddo.Accounts.Profile do
 
     policy action_type(:create) do
       authorize_if relating_to_actor(:user)
+    end
+
+    policy action_type(:update) do
+      authorize_if relates_to_actor_via(:user)
     end
   end
 

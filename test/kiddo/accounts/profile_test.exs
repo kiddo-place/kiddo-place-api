@@ -1,80 +1,49 @@
 defmodule Kiddo.Accounts.ProfileTest do
   use Kiddo.DataCase, async: true
 
+  import Kiddo.Generator
+
   alias Kiddo.Accounts.Profile
-  alias Kiddo.Accounts.User
 
-  setup do
-    user_id = Ecto.UUID.generate()
-    Repo.insert_all("users", [%{id: Ecto.UUID.dump!(user_id)}])
+  describe "create :create" do
+    test "creates a profile for the actor" do
+      user = generate(user())
 
-    %{user: struct(User, id: user_id)}
-  end
+      assert {:ok, profile} =
+               Ash.create(
+                 Profile,
+                 %{display_name: "Batman", locale: "en", kids: []},
+                 action: :create,
+                 actor: user
+               )
 
-  test "a user can create their profile", %{user: user} do
-    assert {:ok, profile} =
-             Ash.create(
-               Profile,
-               %{display_name: "Batman", locale: "en", kids: []},
-               action: :create,
-               actor: user
-             )
+      assert profile.user_id == user.id
+      assert profile.display_name == "Batman"
+      assert profile.locale == "en"
+      assert profile.kids == []
+    end
 
-    assert profile.user_id == user.id
-    assert profile.display_name == "Batman"
-    assert profile.locale == "en"
-    assert profile.kids == []
-  end
+    test "can only create one profile" do
+      user = generate(user())
+      attrs = %{display_name: "Batman", locale: "en", kids: []}
 
-  test "a user can read their profile", %{user: user} do
-    assert {:ok, profile} =
-             Ash.create(
-               Profile,
-               %{display_name: "Batman", locale: "en", kids: []},
-               action: :create,
-               actor: user
-             )
+      assert {:ok, _profile} = Ash.create(Profile, attrs, action: :create, actor: user)
 
-    assert {:ok, [read_profile]} = Ash.read(Profile, actor: user)
-    assert read_profile.id == profile.id
-  end
+      assert {:error,
+              %Ash.Error.Invalid{
+                errors: [
+                  %Ash.Error.Changes.InvalidAttribute{
+                    field: :user_id,
+                    message: "has already been taken"
+                  }
+                ]
+              }} =
+               Ash.create(Profile, attrs, action: :create, actor: user)
+    end
 
-  test "a user cannot read another user's profile", %{user: user} do
-    assert {:ok, profile} =
-             Ash.create(
-               Profile,
-               %{display_name: "Batman", locale: "en", kids: []},
-               action: :create,
-               actor: user
-             )
+    test "requires a display_name" do
+      user = generate(user())
 
-    other_user_id = Ecto.UUID.generate()
-    Repo.insert_all("users", [%{id: Ecto.UUID.dump!(other_user_id)}])
-    other_user = struct(User, id: other_user_id)
-
-    assert {:ok, []} = Ash.read(Profile, actor: other_user)
-    assert profile.user_id != other_user.id
-  end
-
-  test "a user can only create one profile", %{user: user} do
-    attrs = %{display_name: "Batman", locale: "en", kids: []}
-
-    assert {:ok, _profile} = Ash.create(Profile, attrs, action: :create, actor: user)
-
-    assert {:error,
-            %Ash.Error.Invalid{
-              errors: [
-                %Ash.Error.Changes.InvalidAttribute{
-                  field: :user_id,
-                  message: "has already been taken"
-                }
-              ]
-            }} =
-             Ash.create(Profile, attrs, action: :create, actor: user)
-  end
-
-  describe "validations" do
-    test "display_name is required", %{user: user} do
       assert {:error,
               %Ash.Error.Invalid{
                 errors: [%Ash.Error.Changes.Required{field: :display_name}]
@@ -87,7 +56,9 @@ defmodule Kiddo.Accounts.ProfileTest do
                )
     end
 
-    test "locale is required", %{user: user} do
+    test "requires a locale" do
+      user = generate(user())
+
       assert {:error,
               %Ash.Error.Invalid{
                 errors: [%Ash.Error.Changes.Required{field: :locale}]
@@ -100,7 +71,9 @@ defmodule Kiddo.Accounts.ProfileTest do
                )
     end
 
-    test "kids is required", %{user: user} do
+    test "requires kids" do
+      user = generate(user())
+
       assert {:error,
               %Ash.Error.Invalid{
                 errors: [%Ash.Error.Changes.Required{field: :kids}]
@@ -114,12 +87,69 @@ defmodule Kiddo.Accounts.ProfileTest do
     end
   end
 
-  test "the profile exposes only read and create routes" do
-    actions = Ash.Resource.Info.actions(Profile)
-    assert Enum.map(actions, & &1.name) == [:read, :create]
+  describe "read :read" do
+    test "returns the actor's profile" do
+      user = generate(user())
+      created_profile = generate(profile(user))
 
-    routes = AshJsonApi.Resource.Info.routes(Profile, Kiddo.Accounts)
-    assert Enum.map(routes, & &1.type) == [:get, :post]
-    refute Enum.any?(routes, &(&1.type == :delete))
+      assert {:ok, [profile]} = Ash.read(Profile, actor: user)
+      assert profile.id == created_profile.id
+    end
+
+    test "cannot read another user's profile" do
+      user_a = generate(user())
+      profile_user_a = generate(profile(user_a))
+      user_b = generate(user())
+
+      assert {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Query.NotFound{}]}} =
+               Ash.get(Profile, profile_user_a.id,
+                 actor: user_b,
+                 domain: Kiddo.Accounts
+               )
+    end
+
+    test "only lists the actor's profiles" do
+      user_a = generate(user())
+      _profile = generate(profile(user_a))
+      user_b = generate(user())
+
+      assert {:ok, []} = Ash.read(Profile, actor: user_b)
+    end
+  end
+
+  describe "update :update" do
+    test "updates a profile" do
+      user = generate(user())
+      profile = generate(profile(user))
+
+      assert {:ok, updated_profile} =
+               Ash.update(
+                 profile,
+                 %{display_name: "Not Batman"},
+                 action: :update,
+                 actor: user
+               )
+
+      assert updated_profile.display_name == "Not Batman"
+    end
+
+    test "cannot update another user's profile" do
+      user_a = generate(user())
+      profile_user_a = generate(profile(user_a))
+      user_b = generate(user())
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Ash.update(
+                 profile_user_a,
+                 %{display_name: "Not Batman"},
+                 action: :update,
+                 actor: user_b
+               )
+
+      assert {:ok, unchanged_profile} =
+               Ash.get(Profile, profile_user_a.id, domain: Kiddo.Accounts, authorize?: false)
+
+      assert unchanged_profile.display_name == "Batman"
+    end
   end
 end

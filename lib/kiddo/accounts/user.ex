@@ -4,7 +4,7 @@ defmodule Kiddo.Accounts.User do
     domain: Kiddo.Accounts,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshAuthentication]
+    extensions: [AshAuthentication, AshJsonApi.Resource]
 
   authentication do
     add_ons do
@@ -35,8 +35,23 @@ defmodule Kiddo.Accounts.User do
     repo Kiddo.Repo
   end
 
+  json_api do
+    type "user"
+    always_include_linkage [:profile]
+  end
+
   actions do
     defaults [:read]
+
+    read :me do
+      get? true
+      prepare build(load: [:profile])
+    end
+
+    create :create do
+      accept []
+      public? false
+    end
 
     create :create_from_identity do
       accept []
@@ -76,6 +91,10 @@ defmodule Kiddo.Accounts.User do
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()
     end
+
+    policy [action(:me), actor_present()] do
+      authorize_if expr(id == ^actor(:id))
+    end
   end
 
   attributes do
@@ -87,7 +106,10 @@ defmodule Kiddo.Accounts.User do
       filter expr(valid)
     end
 
-    has_one :profile, Kiddo.Accounts.Profile
+    has_one :profile, Kiddo.Accounts.Profile do
+      allow_nil? true
+      public? true
+    end
 
     has_many :refresh_tokens, Kiddo.Accounts.Auth.RefreshToken
 

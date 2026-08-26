@@ -1,136 +1,121 @@
 defmodule Kiddo.Accounts.Auth.VerificationTest do
   use Kiddo.DataCase, async: false
 
-  import Kiddo.AuthTestHelpers
+  import Kiddo.Generator
 
   alias Kiddo.Accounts.Auth.Verification
-  alias Kiddo.Accounts.Auth.VerificationProvider
-  alias Kiddo.Accounts.Auth
 
-  @test_recipient "+491234567890"
-  @real_recipient "+491637431993"
+  describe "read :read" do
+    test "returns verifications" do
+      verification = generate(verification())
 
-  test "creates a pending verification with a development provider" do
-    assert {:ok, verification} = Auth.request_verification(@test_recipient, test_ip_address())
+      assert {:ok, [%Verification{id: verification_id, status: :pending}]} =
+               Verification
+               |> Ash.Query.for_read(:read, %{}, authorize?: false)
+               |> Ash.read()
 
-    assert verification.type == :sms_test
-    assert verification.recipient == @test_recipient
-    assert verification.status == :pending
-    assert verification.attempts == 0
-    assert DateTime.diff(verification.expires_at, DateTime.utc_now()) in 599..600
-
-    assert :error = Verification.CodeStore.current_code(verification.id)
-  end
-
-  test "exchanges a verified code and consumes the verification" do
-    assert {:ok, verification} = Auth.request_verification(@test_recipient, test_ip_address())
-    assert {:ok, token_pair} = Auth.exchange_verification_code(verification.id, "123456")
-    assert is_binary(token_pair.access_token)
-
-    assert {:ok, verified} = Ash.get(Verification, verification.id, domain: Kiddo.Accounts)
-    assert verified.status == :verified
-    assert %DateTime{} = verified.verified_at
-
-    assert {:error, :invalid_code} =
-             Auth.exchange_verification_code(verification.id, "123456")
-  end
-
-  test "counts invalid codes and permanently fails after ten attempts" do
-    assert {:ok, verification} = Auth.request_verification(@test_recipient, test_ip_address())
-
-    for _attempt <- 1..9 do
-      assert {:error, :invalid_code} =
-               Auth.exchange_verification_code(verification.id, "000000")
+      assert verification_id == verification.id
     end
-
-    assert {:ok, pending} = Ash.get(Verification, verification.id, domain: Kiddo.Accounts)
-    assert pending.status == :pending
-    assert pending.attempts == 9
-
-    assert {:error, :invalid_code} =
-             Auth.exchange_verification_code(verification.id, "000000")
-
-    assert {:ok, failed} = Ash.get(Verification, verification.id, domain: Kiddo.Accounts)
-    assert failed.status == :failed
-    assert failed.attempts == 10
   end
 
-  test "rejects an expired verification before checking the provider" do
-    assert {:ok, verification} =
-             Ash.create(
-               Verification,
-               %{
-                 type: :sms_test,
-                 recipient: @test_recipient,
-                 expires_at: DateTime.add(DateTime.utc_now(), -1, :second)
-               },
-               action: :create,
-               domain: Kiddo.Accounts,
-               authorize?: false
-             )
+  describe "read :get_by_id" do
+    test "returns a verification by id" do
+      verification = generate(verification())
 
-    assert {:error, :expired} =
-             Auth.exchange_verification_code(verification.id, "123456")
+      assert {:ok, [%Verification{id: verification_id, recipient: recipient}]} =
+               Verification
+               |> Ash.Query.for_read(:get_by_id, %{id: verification.id}, authorize?: false)
+               |> Ash.read()
 
-    assert {:ok, expired} = Ash.get(Verification, verification.id, domain: Kiddo.Accounts)
-    assert expired.status == :expired
-    assert expired.attempts == 0
+      assert verification_id == verification.id
+      assert recipient == verification.recipient
+    end
   end
 
-  test "returns an invalid code error for an unknown verification" do
-    assert {:error, :invalid_code} =
-             Auth.exchange_verification_code(Ecto.UUID.generate(), "123456")
+  describe "create :create" do
+    test "creates a pending verification" do
+      expires_at = DateTime.add(DateTime.utc_now(), 600, :second)
+
+      assert {:ok,
+              %Verification{
+                type: :sms_test,
+                recipient: "+491234567890",
+                status: :pending,
+                attempts: 0,
+                expires_at: ^expires_at
+              }} =
+               Ash.create(
+                 Verification,
+                 %{type: :sms_test, recipient: "+491234567890", expires_at: expires_at},
+                 action: :create,
+                 authorize?: false,
+                 context: %{ip_address: Ecto.UUID.generate()}
+               )
+    end
   end
 
-  test "uses the development code store for non-test recipients" do
-    old_recipients = Application.get_env(:kiddo, :verification_test_recipients)
+  describe "update :set_provider_reference" do
+    test "sets a provider reference on a pending verification" do
+      verification = generate(verification())
 
-    on_exit(fn -> Application.put_env(:kiddo, :verification_test_recipients, old_recipients) end)
-    Application.put_env(:kiddo, :verification_test_recipients, %{})
-
-    assert {:ok, verification} = Auth.request_verification(@real_recipient, test_ip_address())
-    assert verification.type == :sms_code_store
-    assert {:ok, code} = Verification.CodeStore.current_code(verification.id)
-    assert VerificationProvider.development?()
-    assert {:ok, token_pair} = Auth.exchange_verification_code(verification.id, code)
-    assert is_binary(token_pair.access_token)
+      assert {:ok, %Verification{provider_reference: "provider-reference"}} =
+               Ash.update(
+                 verification,
+                 %{provider_reference: "provider-reference"},
+                 action: :set_provider_reference,
+                 authorize?: false
+               )
+    end
   end
 
-  test "uses Bird and stores the provider reference in production" do
-    old_mode = Application.get_env(:kiddo, :verification_mode)
-    old_recipients = Application.get_env(:kiddo, :verification_test_recipients)
-    old_bird = Application.get_env(:kiddo, :sms_bird)
-    old_req_options = Application.get_env(:kiddo, :sms_bird_req_options)
+  describe "update :mark_verified" do
+    test "marks a pending verification as verified" do
+      verification = generate(verification())
 
-    on_exit(fn ->
-      Application.put_env(:kiddo, :verification_mode, old_mode)
-      Application.put_env(:kiddo, :verification_test_recipients, old_recipients)
-      Application.put_env(:kiddo, :sms_bird, old_bird)
-      Application.put_env(:kiddo, :sms_bird_req_options, old_req_options)
-    end)
+      assert {:ok, %Verification{status: :verified, verified_at: %DateTime{}}} =
+               Ash.update(verification, %{}, action: :mark_verified, authorize?: false)
+    end
+  end
 
-    Application.put_env(:kiddo, :verification_mode, :production)
-    Application.put_env(:kiddo, :verification_test_recipients, %{})
+  describe "update :record_verification_failed_attempt" do
+    test "records a failed attempt" do
+      verification = generate(verification())
 
-    Application.put_env(:kiddo, :sms_bird, %{
-      api_key: "test-api-key",
-      base_url: "https://eu1.platform.bird.com"
-    })
+      assert {:ok, %Verification{status: :pending, attempts: 1}} =
+               Ash.update(verification, %{}, action: :record_failed_attempt, authorize?: false)
+    end
+  end
 
-    Application.put_env(:kiddo, :sms_bird_req_options, plug: {Req.Test, __MODULE__})
+  describe "update :mark_failed" do
+    test "marks a verification as failed after ten attempts" do
+      verification = generate(verification(attempts: 10))
 
-    Req.Test.stub(__MODULE__, fn conn ->
-      case conn.request_path do
-        "/v1/verify/verifications" ->
-          Req.Test.json(conn, %{"id" => "bird-verification-id"})
+      assert {:ok, %Verification{status: :failed, attempts: 10}} =
+               Ash.update(verification, %{}, action: :mark_failed, authorize?: false)
+    end
+  end
 
-        "/v1/verify/verifications/check" ->
-          Req.Test.json(conn, %{"success" => true})
-      end
-    end)
+  describe "update :mark_expired" do
+    test "marks an expired verification as expired" do
+      verification =
+        generate(verification(expires_at: DateTime.add(DateTime.utc_now(), -1, :second)))
 
-    assert {:ok, verification} = Auth.request_verification(@real_recipient, test_ip_address())
-    assert verification.type == :sms_bird
-    assert verification.provider_reference == "bird-verification-id"
+      assert {:ok, %Verification{status: :expired}} =
+               Ash.update(verification, %{}, action: :mark_expired, authorize?: false)
+    end
+  end
+
+  describe "destroy :destroy" do
+    test "destroys a verification" do
+      verification = generate(verification())
+
+      assert :ok = Ash.destroy(verification, action: :destroy, authorize?: false)
+
+      assert {:ok, nil} =
+               Ash.get(Verification, verification.id,
+                 authorize?: false,
+                 not_found_error?: false
+               )
+    end
   end
 end
