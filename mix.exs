@@ -50,7 +50,7 @@ defmodule Kiddo.MixProject do
       {:ash_oban, "~> 0.8"},
       {:ash_rate_limiter, "~> 2.0.1"},
       {:ash_admin, "~> 1.0"},
-      {:ash_authentication, "~> 4.0"},
+      {:ash_authentication, "~> 4.14.2"},
       {:assent, "~> 0.2.13"},
       {:ash_postgres, "~> 2.0"},
       {:ash_json_api, "~> 1.0"},
