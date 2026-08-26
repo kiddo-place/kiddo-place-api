@@ -1,0 +1,19 @@
+defmodule Kiddo.AuthTestHelpers do
+  def id_token(signing_key, issuer, subject, audience, nonce \\ "test-nonce") do
+    now = System.system_time(:second)
+
+    claims = %{
+      "iss" => issuer,
+      "sub" => subject,
+      "aud" => audience,
+      "exp" => now + 300,
+      "iat" => now - 1,
+      "nonce" => nonce
+    }
+
+    signing_key
+    |> JOSE.JWT.sign(%{"alg" => "RS256", "kid" => "test-key"}, claims)
+    |> JOSE.JWS.compact()
+    |> elem(1)
+  end
+end

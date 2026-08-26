@@ -15,11 +15,74 @@ defmodule Kiddo.Accounts do
   end
 
   resources do
-    resource Kiddo.Accounts.Token
-    resource Kiddo.Accounts.RefreshToken
-    resource Kiddo.Accounts.User
-    resource Kiddo.Accounts.ApiKey
+    resource Kiddo.Accounts.Auth.Session do
+      define :get_session_by_id,
+        action: :get_by_id,
+        args: [:id],
+        get?: true,
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true, kiddo_refresh_tokens?: true}}
+        ]
+
+      define :revoke_session,
+        action: :revoke,
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true, kiddo_refresh_tokens?: true}}
+        ]
+
+      define :issue_session_for_user,
+        action: :issue_for_user,
+        args: [:user_id],
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true, kiddo_refresh_tokens?: true}}
+        ]
+
+      define :rotate_session,
+        action: :rotate,
+        args: [:refresh_token],
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true, kiddo_refresh_tokens?: true}}
+        ]
+    end
+
+    resource Kiddo.Accounts.Auth.Token
+
+    resource Kiddo.Accounts.Auth.RefreshToken do
+      define :find_refresh_token_by_token,
+        action: :get_by_token,
+        args: [:token],
+        not_found_error?: false,
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true, kiddo_refresh_tokens?: true}}
+        ]
+    end
+
+    resource Kiddo.Accounts.User do
+      define :find_or_create_user_from_identity,
+        action: :find_or_create_from_identity,
+        args: [:provider, :user_info],
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+    end
+
+    resource Kiddo.Accounts.Auth.ApiKey
     resource Kiddo.Accounts.Profile
-    resource Kiddo.Accounts.UserIdentity
+
+    resource Kiddo.Accounts.Auth.UserIdentity do
+      define :find_user_identity_by_strategy_and_uid,
+        action: :find_by_strategy_and_uid,
+        args: [:strategy, :uid],
+        default_options: [
+          authorize?: false,
+          context: %{private: %{ash_authentication?: true}}
+        ]
+    end
   end
 end

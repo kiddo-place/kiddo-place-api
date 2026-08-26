@@ -1,4 +1,4 @@
-defmodule Kiddo.Accounts.RefreshToken do
+defmodule Kiddo.Accounts.Auth.RefreshToken do
   use Ash.Resource,
     otp_app: :kiddo,
     domain: Kiddo.Accounts,
@@ -10,7 +10,7 @@ defmodule Kiddo.Accounts.RefreshToken do
     repo Kiddo.Repo
 
     custom_indexes do
-      index [:family_id]
+      index [:session_id]
       index [:user_id]
       index [:expires_at]
     end
@@ -22,8 +22,22 @@ defmodule Kiddo.Accounts.RefreshToken do
       public? false
     end
 
+    read :get_by_token_hash do
+      get? true
+      public? false
+      argument :token_hash, :binary, allow_nil?: false, sensitive?: true
+      filter expr(token_hash == ^arg(:token_hash))
+    end
+
+    read :get_by_token do
+      get? true
+      public? false
+      argument :token, :string, allow_nil?: false, sensitive?: true
+      prepare Kiddo.Accounts.Auth.Preparations.GetByToken
+    end
+
     create :create do
-      accept [:token_hash, :user_id, :family_id, :expires_at]
+      accept [:token_hash, :user_id, :session_id, :expires_at]
       public? false
     end
 
@@ -54,26 +68,7 @@ defmodule Kiddo.Accounts.RefreshToken do
       public? false
       require_atomic? true
 
-      argument :token_hash, :binary do
-        allow_nil? false
-        sensitive? true
-      end
-
-      change filter(expr(token_hash == ^arg(:token_hash) and is_nil(revoked_at)))
-      change atomic_update(:revoked_at, expr(now()))
-    end
-
-    update :revoke_family do
-      accept []
-      public? false
-      require_atomic? true
-
-      argument :family_id, :uuid do
-        allow_nil? false
-        sensitive? true
-      end
-
-      change filter(expr(family_id == ^arg(:family_id) and is_nil(revoked_at)))
+      change filter(expr(is_nil(revoked_at)))
       change atomic_update(:revoked_at, expr(now()))
     end
 
@@ -98,7 +93,7 @@ defmodule Kiddo.Accounts.RefreshToken do
       sensitive? true
     end
 
-    attribute :family_id, :uuid do
+    attribute :session_id, :uuid do
       allow_nil? false
       public? false
     end
@@ -121,6 +116,11 @@ defmodule Kiddo.Accounts.RefreshToken do
   end
 
   relationships do
+    belongs_to :session, Kiddo.Accounts.Auth.Session do
+      define_attribute? false
+      allow_nil? false
+    end
+
     belongs_to :user, Kiddo.Accounts.User do
       allow_nil? false
     end

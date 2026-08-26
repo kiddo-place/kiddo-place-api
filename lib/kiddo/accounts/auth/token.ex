@@ -1,4 +1,4 @@
-defmodule Kiddo.Accounts.Token do
+defmodule Kiddo.Accounts.Auth.Token do
   use Ash.Resource,
     otp_app: :kiddo,
     domain: Kiddo.Accounts,
@@ -59,7 +59,7 @@ defmodule Kiddo.Accounts.Token do
       accept [:extra_data, :purpose]
       argument :token, :string, allow_nil?: false, sensitive?: true
       change AshAuthentication.TokenResource.StoreTokenChange
-      change Kiddo.Accounts.Changes.StoreTokenChange
+      change Kiddo.Accounts.Auth.Changes.StoreTokenChange
     end
 
     destroy :expunge_expired do
@@ -74,14 +74,14 @@ defmodule Kiddo.Accounts.Token do
       change AshAuthentication.TokenResource.RevokeAllStoredForSubjectChange
     end
 
-    update :revoke_for_family do
-      description "Revokes all access tokens issued for a refresh-token family."
+    update :revoke do
+      description "Revokes an access token."
       accept []
       public? false
       require_atomic? true
 
-      argument :family_id, :uuid, allow_nil?: false, sensitive?: true
-      change Kiddo.Accounts.Changes.RevokeAccessTokensForFamilyChange
+      change filter(expr(purpose == "user"))
+      change set_attribute(:purpose, "revocation")
     end
   end
 
@@ -115,7 +115,7 @@ defmodule Kiddo.Accounts.Token do
       public? true
     end
 
-    attribute :family_id, :uuid do
+    attribute :session_id, :uuid do
       public? false
     end
 
@@ -125,5 +125,12 @@ defmodule Kiddo.Accounts.Token do
 
     create_timestamp :created_at
     update_timestamp :updated_at
+  end
+
+  relationships do
+    belongs_to :session, Kiddo.Accounts.Auth.Session do
+      define_attribute? false
+      allow_nil? true
+    end
   end
 end

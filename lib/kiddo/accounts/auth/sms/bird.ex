@@ -1,4 +1,4 @@
-defmodule Kiddo.Accounts.SMS.Bird do
+defmodule Kiddo.Accounts.Auth.SMS.Bird do
   @moduledoc """
   API Client for Bird SMS Verification.
   """

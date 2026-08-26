@@ -1,4 +1,8 @@
-defmodule Kiddo.Accounts.ApiKey do
+defmodule Kiddo.Accounts.Auth.ApiKey do
+  @moduledoc """
+  API Keys are currently unused. They were bootstrapped by ash_authentication.
+  """
+
   use Ash.Resource,
     otp_app: :kiddo,
     domain: Kiddo.Accounts,

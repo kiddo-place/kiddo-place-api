@@ -1,4 +1,4 @@
-defmodule Kiddo.Accounts.UserIdentity do
+defmodule Kiddo.Accounts.Auth.UserIdentity do
   use Ash.Resource,
     otp_app: :kiddo,
     domain: Kiddo.Accounts,
@@ -13,6 +13,16 @@ defmodule Kiddo.Accounts.UserIdentity do
   postgres do
     table "user_identities"
     repo Kiddo.Repo
+  end
+
+  actions do
+    read :find_by_strategy_and_uid do
+      argument :strategy, :string, allow_nil?: false
+      argument :uid, :string, allow_nil?: false
+      public? false
+
+      filter expr(strategy == ^arg(:strategy) and uid == ^arg(:uid))
+    end
   end
 
   policies do

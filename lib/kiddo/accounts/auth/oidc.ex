@@ -1,4 +1,4 @@
-defmodule Kiddo.Accounts.OIDC do
+defmodule Kiddo.Accounts.Auth.OIDC do
   @moduledoc """
   Validates OIDC ID tokens from supported providers.
   """

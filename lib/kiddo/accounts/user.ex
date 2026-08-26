@@ -15,7 +15,7 @@ defmodule Kiddo.Accounts.User do
 
     tokens do
       enabled? true
-      token_resource Kiddo.Accounts.Token
+      token_resource Kiddo.Accounts.Auth.Token
       token_lifetime 1
       signing_secret Kiddo.Secrets
       store_all_tokens? true
@@ -43,6 +43,22 @@ defmodule Kiddo.Accounts.User do
       public? false
     end
 
+    read :get_by_id do
+      get? true
+      public? false
+      argument :id, :uuid, allow_nil?: false
+      filter expr(id == ^arg(:id))
+    end
+
+    action :find_or_create_from_identity, :struct do
+      constraints instance_of: __MODULE__
+      argument :provider, :string, allow_nil?: false
+      argument :user_info, :map, allow_nil?: false
+      public? false
+      transaction? true
+      run Kiddo.Accounts.Auth.Reactors.FindOrCreateUserFromIdentity
+    end
+
     read :get_by_subject do
       description "Get a user by the subject claim in a JWT"
       argument :subject, :string, allow_nil?: false
@@ -67,12 +83,14 @@ defmodule Kiddo.Accounts.User do
   end
 
   relationships do
-    has_many :valid_api_keys, Kiddo.Accounts.ApiKey do
+    has_many :valid_api_keys, Kiddo.Accounts.Auth.ApiKey do
       filter expr(valid)
     end
 
     has_one :profile, Kiddo.Accounts.Profile
 
-    has_many :refresh_tokens, Kiddo.Accounts.RefreshToken
+    has_many :refresh_tokens, Kiddo.Accounts.Auth.RefreshToken
+
+    has_many :sessions, Kiddo.Accounts.Auth.Session
   end
 end

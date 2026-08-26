@@ -1,13 +1,11 @@
-defmodule Kiddo.Accounts.SMS.Authentication do
+defmodule Kiddo.Accounts.Auth.SMS do
   @moduledoc """
   Service to verify phone numbers via SMS.
 
-  Uses `Kiddo.Accounts.SMS.Bird` under the hood as API client.
+  Uses `Kiddo.Accounts.Auth.SMS.Bird` under the hood as an API client.
   """
 
   require Logger
-
-  alias Kiddo.Accounts.Identity
 
   @verification_lifetime_seconds 600
 
@@ -42,7 +40,7 @@ defmodule Kiddo.Accounts.SMS.Authentication do
           code = generate_code()
 
           :ok =
-            Kiddo.Accounts.SMS.CodeStore.put(
+            Kiddo.Accounts.Auth.SMS.CodeStore.put(
               phone_number,
               code,
               verification_lifetime()
@@ -57,14 +55,12 @@ defmodule Kiddo.Accounts.SMS.Authentication do
     end
   end
 
-  @spec verify_code(String.t(), String.t()) ::
-          {:ok, Ash.Resource.record()} | {:error, term()}
+  @spec verify_code(String.t(), String.t()) :: :ok | {:error, term()}
   def verify_code(phone_number, code) do
     with :ok <- validate_phone_number(phone_number),
          :ok <- validate_code(code),
-         :ok <- verify_code_with_provider(phone_number, code),
-         {:ok, user} <- Identity.find_or_create_user(:sms, %{"sub" => phone_number}) do
-      {:ok, user}
+         :ok <- verify_code_with_provider(phone_number, code) do
+      :ok
     end
   end
 
@@ -76,15 +72,15 @@ defmodule Kiddo.Accounts.SMS.Authentication do
           else: {:error, :invalid_code}
 
       development?() ->
-        Kiddo.Accounts.SMS.CodeStore.verify(phone_number, code)
+        Kiddo.Accounts.Auth.SMS.CodeStore.verify(phone_number, code)
 
       true ->
-        Kiddo.Accounts.SMS.Bird.verify_code(phone_number, code)
+        Kiddo.Accounts.Auth.SMS.Bird.verify_code(phone_number, code)
     end
   end
 
   defp request_with_bird(phone_number) do
-    case Kiddo.Accounts.SMS.Bird.request_code(phone_number) do
+    case Kiddo.Accounts.Auth.SMS.Bird.request_code(phone_number) do
       :ok -> :ok
       {:error, _reason} -> {:error, :sms_delivery_failed}
     end

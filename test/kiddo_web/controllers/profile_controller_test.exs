@@ -1,7 +1,7 @@
 defmodule KiddoWeb.ProfileControllerTest do
   use KiddoWeb.ConnCase, async: false
 
-  alias Kiddo.Accounts.{Profile, RefreshTokens, User}
+  alias Kiddo.Accounts.{Profile, User}
 
   test "authenticates bearer tokens for profile reads", %{conn: conn} do
     {:ok, user} =
@@ -11,7 +11,7 @@ defmodule KiddoWeb.ProfileControllerTest do
         context: %{private: %{ash_authentication?: true}}
       )
 
-    {:ok, %{access_token: access_token}} = RefreshTokens.issue_for_user(user)
+    {:ok, %{access_token: access_token}} = Kiddo.Accounts.issue_session_for_user(user.id)
 
     {:ok, profile} =
       Ash.create(

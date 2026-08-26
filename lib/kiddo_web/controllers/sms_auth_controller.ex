@@ -1,12 +1,12 @@
 defmodule KiddoWeb.SmsAuthController do
   use KiddoWeb, :controller
 
-  alias Kiddo.Accounts.SMS
+  alias Kiddo.Accounts.Auth.SMS
 
   def request_code(conn, params) do
     with {:ok, phone_number} <- fetch_param(params, "phone_number"),
          :ok <- validate_phone_number(phone_number),
-         :ok <- SMS.Authentication.request_code(phone_number) do
+         :ok <- SMS.request_code(phone_number) do
       json(conn, %{data: %{status: "code_sent"}})
     else
       {:error, reason} -> render_error(conn, reason)
@@ -21,7 +21,7 @@ defmodule KiddoWeb.SmsAuthController do
   end
 
   defp validate_phone_number(phone_number) do
-    if SMS.Authentication.valid_phone_number?(phone_number),
+    if SMS.valid_phone_number?(phone_number),
       do: :ok,
       else: {:error, :invalid_request}
   end

@@ -1,4 +1,4 @@
-defmodule Kiddo.Accounts.Changes.StoreTokenChange do
+defmodule Kiddo.Accounts.Auth.Changes.StoreTokenChange do
   use Ash.Resource.Change
 
   alias Ash.{Changeset, Resource.Change}
@@ -10,8 +10,8 @@ defmodule Kiddo.Accounts.Changes.StoreTokenChange do
     case Changeset.get_argument(changeset, :token) do
       token when is_binary(token) ->
         case Jwt.peek(token) do
-          {:ok, %{"family_id" => family_id}} ->
-            Changeset.change_attribute(changeset, :family_id, family_id)
+          {:ok, %{"sid" => session_id}} ->
+            Changeset.change_attribute(changeset, :session_id, session_id)
 
           _ ->
             changeset

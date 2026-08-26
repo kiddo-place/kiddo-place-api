@@ -5,7 +5,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
 
   import Ash.Expr
 
-  alias Kiddo.Accounts.{RefreshToken, RefreshTokens, Token}
+  alias Kiddo.Accounts.Auth.{RefreshToken, Token}
 
   @phone_number "+491234567890"
   @sms_grant_type "https://api.kiddo.place/auth/grant-type/sms-otp"
@@ -66,7 +66,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
       assert refresh_token_expires_in in 31_535_000..31_536_000
 
       assert {:ok, [stored_refresh_token]} = find_refresh_token(refresh_token)
-      assert stored_refresh_token.token_hash == RefreshTokens.hash(refresh_token)
+      assert stored_refresh_token.token_hash == :crypto.hash(:sha256, refresh_token)
       refute stored_refresh_token.token_hash == refresh_token
     end
 
@@ -242,7 +242,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
   end
 
   defp find_refresh_token(token) do
-    token_hash = RefreshTokens.hash(token)
+    token_hash = :crypto.hash(:sha256, token)
 
     query =
       RefreshToken

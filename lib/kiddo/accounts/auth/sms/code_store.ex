@@ -1,4 +1,4 @@
-defmodule Kiddo.Accounts.SMS.CodeStore do
+defmodule Kiddo.Accounts.Auth.SMS.CodeStore do
   @moduledoc """
   Stores temporary codes only for development server sms codes.
   """

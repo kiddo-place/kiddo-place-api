@@ -2,18 +2,16 @@ defmodule KiddoWeb.OAuthTokenController do
   use KiddoWeb, :controller
 
   alias AshAuthentication.Jwt
-  alias Kiddo.Accounts.{Identity, OIDC, RefreshTokens, SMS, Token}
+  alias Kiddo.Accounts.Auth
 
   @sms_grant_type "https://api.kiddo.place/auth/grant-type/sms-otp"
   @token_exchange_grant_type "urn:ietf:params:oauth:grant-type:token-exchange"
   @refresh_token_grant_type "refresh_token"
-  @id_token_type "urn:ietf:params:oauth:token-type:id_token"
 
   def create(conn, %{"grant_type" => @sms_grant_type} = params) do
     with {:ok, phone_number} <- required_param(params, "phone_number"),
          {:ok, code} <- required_param(params, "code"),
-         {:ok, user} <- SMS.Authentication.verify_code(phone_number, code),
-         {:ok, tokens} <- RefreshTokens.issue_for_user(user) do
+         {:ok, tokens} <- Auth.exchange_sms_code(phone_number, code) do
       token_response(conn, tokens)
     else
       {:error, {:missing_param, param}} ->
@@ -34,12 +32,9 @@ defmodule KiddoWeb.OAuthTokenController do
 
   def create(conn, %{"grant_type" => @token_exchange_grant_type} = params) do
     with {:ok, subject_token_type} <- required_param(params, "subject_token_type"),
-         :ok <- validate_subject_token_type(subject_token_type),
          {:ok, subject_token} <- required_param(params, "subject_token"),
          {:ok, nonce} <- required_param(params, "nonce"),
-         {:ok, provider, user_info} <- OIDC.verify_id_token(subject_token, nonce),
-         {:ok, user} <- Identity.find_or_create_user(provider, user_info),
-         {:ok, tokens} <- RefreshTokens.issue_for_user(user) do
+         {:ok, tokens} <- Auth.exchange_oidc_token(subject_token_type, subject_token, nonce) do
       token_response(conn, tokens)
     else
       {:error, {:missing_param, param}} ->
@@ -63,7 +58,7 @@ defmodule KiddoWeb.OAuthTokenController do
 
   def create(conn, %{"grant_type" => @refresh_token_grant_type} = params) do
     with {:ok, refresh_token} <- required_param(params, "refresh_token"),
-         {:ok, tokens} <- RefreshTokens.rotate(refresh_token) do
+         {:ok, tokens} <- Auth.rotate_refresh_token(refresh_token) do
       token_response(conn, tokens)
     else
       {:error, {:missing_param, param}} ->
@@ -84,7 +79,7 @@ defmodule KiddoWeb.OAuthTokenController do
 
   def revoke(conn, params) do
     with {:ok, token} <- required_param(params, "token") do
-      revoke_token(token, Map.get(params, "token_type_hint"))
+      Auth.revoke_token(token, Map.get(params, "token_type_hint"))
 
       conn
       |> put_resp_header("cache-control", "no-store")
@@ -114,38 +109,6 @@ defmodule KiddoWeb.OAuthTokenController do
     })
   end
 
-  defp revoke_token(token, "refresh_token") do
-    case RefreshTokens.revoke(token) do
-      {:ok, :revoked} -> :ok
-      {:ok, :not_found} -> revoke_access_token(token)
-      {:error, _reason} -> :ok
-    end
-  end
-
-  defp revoke_token(token, "access_token") do
-    case revoke_access_token(token) do
-      :ok -> :ok
-      :error -> _ = RefreshTokens.revoke(token)
-    end
-  end
-
-  defp revoke_token(token, _hint) do
-    case revoke_access_token(token) do
-      :ok -> :ok
-      :error -> _ = RefreshTokens.revoke(token)
-    end
-  end
-
-  defp revoke_access_token(token) do
-    case AshAuthentication.TokenResource.Actions.revoke(Token, token,
-           domain: Kiddo.Accounts,
-           context: %{private: %{ash_authentication?: true}}
-         ) do
-      :ok -> :ok
-      {:error, _reason} -> :error
-    end
-  end
-
   defp expires_in(%{"exp" => exp}) when is_integer(exp) do
     max(exp - System.system_time(:second), 0)
   end
@@ -162,11 +125,6 @@ defmodule KiddoWeb.OAuthTokenController do
       _ -> {:error, {:missing_param, param}}
     end
   end
-
-  defp validate_subject_token_type(@id_token_type), do: :ok
-
-  defp validate_subject_token_type(_subject_token_type),
-    do: {:error, :unsupported_subject_token_type}
 
   defp oauth_error(conn, error, description, status \\ :bad_request) do
     conn
