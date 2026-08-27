@@ -55,7 +55,7 @@ Response:
 
 ### OTP Auth in Development
 
-In development, no real SMS will be sent. You can use any valid phone number. The verification code will be logged to the console.
+In development, no real SMS will be sent. You can use any valid phone number. The verification code will be logged to the console, and stored in the verifications table.
 
 ### Testing recipients
 
