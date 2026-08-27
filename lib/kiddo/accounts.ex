@@ -98,9 +98,9 @@ defmodule Kiddo.Accounts do
           context: %{private: %{ash_authentication?: true}}
         ]
 
-      define :set_verification_provider_reference,
-        action: :set_provider_reference,
-        args: [:provider_reference],
+      define :set_verification_metadata,
+        action: :set_metadata,
+        args: [:metadata],
         default_options: [
           authorize?: false,
           context: %{private: %{ash_authentication?: true}}

@@ -25,7 +25,7 @@ defmodule Kiddo.Accounts.Auth.VerificationProviderTest do
   test "verifies a configured test recipient" do
     verification = verification(:sms_test, @test_recipient)
 
-    assert {:ok, nil} = VerificationProvider.request(verification)
+    assert {:ok, %{}} = VerificationProvider.request(verification)
     assert :ok = VerificationProvider.verify(verification, "123456")
   end
 

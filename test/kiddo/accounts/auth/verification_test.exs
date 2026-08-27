@@ -54,15 +54,15 @@ defmodule Kiddo.Accounts.Auth.VerificationTest do
     end
   end
 
-  describe "update :set_provider_reference" do
-    test "sets a provider reference on a pending verification" do
+  describe "update :set_metadata" do
+    test "sets metadata on a pending verification" do
       verification = generate(verification())
 
-      assert {:ok, %Verification{provider_reference: "provider-reference"}} =
+      assert {:ok, %Verification{metadata: %{"provider_reference" => "provider-reference"}}} =
                Ash.update(
                  verification,
-                 %{provider_reference: "provider-reference"},
-                 action: :set_provider_reference,
+                 %{metadata: %{"provider_reference" => "provider-reference"}},
+                 action: :set_metadata,
                  authorize?: false
                )
     end

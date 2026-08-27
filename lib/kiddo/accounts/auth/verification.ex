@@ -45,10 +45,10 @@ defmodule Kiddo.Accounts.Auth.Verification do
       accept [:type, :recipient, :expires_at]
     end
 
-    update :set_provider_reference do
+    update :set_metadata do
       public? false
       require_atomic? true
-      accept [:provider_reference]
+      accept [:metadata]
       change filter(expr(status == :pending))
     end
 
@@ -106,7 +106,7 @@ defmodule Kiddo.Accounts.Auth.Verification do
     attribute :type, :atom do
       allow_nil? false
       public? false
-      constraints one_of: [:sms_bird, :sms_code_store, :sms_test]
+      constraints one_of: [:sms_bird, :sms_mock, :sms_test]
     end
 
     attribute :recipient, :string do
@@ -137,7 +137,9 @@ defmodule Kiddo.Accounts.Auth.Verification do
       public? false
     end
 
-    attribute :provider_reference, :string do
+    attribute :metadata, :map do
+      allow_nil? false
+      default %{}
       public? false
       sensitive? true
     end

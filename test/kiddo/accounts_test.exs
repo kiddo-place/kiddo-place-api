@@ -120,14 +120,14 @@ defmodule Kiddo.AccountsTest do
     end
   end
 
-  describe "set_verification_provider_reference/2" do
-    test "sets a provider reference" do
+  describe "set_verification_metadata/2" do
+    test "sets verification metadata" do
       verification = generate(verification())
 
-      assert {:ok, %Verification{provider_reference: "provider-reference"}} =
-               Kiddo.Accounts.set_verification_provider_reference(
+      assert {:ok, %Verification{metadata: %{"provider_reference" => "provider-reference"}}} =
+               Kiddo.Accounts.set_verification_metadata(
                  verification,
-                 "provider-reference"
+                 %{"provider_reference" => "provider-reference"}
                )
     end
   end

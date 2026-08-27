@@ -22,12 +22,18 @@ defmodule Kiddo.Accounts.Auth.VerificationProvider do
   def development?,
     do: Application.get_env(:kiddo, :verification_mode, :development) != :production
 
-  @spec request(Verification.t()) :: {:ok, String.t() | nil} | {:error, term()}
-  def request(%Verification{type: :sms_bird} = verification),
-    do: Verification.Bird.request_code(verification)
+  @spec request(Verification.t()) :: {:ok, map()} | {:error, term()}
+  def request(%Verification{type: :sms_bird} = verification) do
+    with {:ok, provider_reference} <- Verification.Bird.request_code(verification) do
+      {:ok, %{"provider_reference" => provider_reference}}
+    end
+  end
 
-  def request(%Verification{type: :sms_code_store} = verification),
-    do: Verification.CodeStore.request_code(verification)
+  def request(%Verification{type: :sms_mock} = verification) do
+    with {:ok, code} <- Verification.Mock.request_code(verification) do
+      {:ok, %{"code" => code}}
+    end
+  end
 
   def request(%Verification{type: :sms_test} = verification),
     do: Verification.Test.request_code(verification)
@@ -44,8 +50,8 @@ defmodule Kiddo.Accounts.Auth.VerificationProvider do
   defp verify_with_provider(%Verification{type: :sms_bird} = verification, code),
     do: Verification.Bird.verify_code(verification, code)
 
-  defp verify_with_provider(%Verification{type: :sms_code_store} = verification, code),
-    do: Verification.CodeStore.verify(verification.id, code)
+  defp verify_with_provider(%Verification{type: :sms_mock} = verification, code),
+    do: Verification.Mock.verify_code(verification, code)
 
   defp verify_with_provider(%Verification{type: :sms_test} = verification, code),
     do: Verification.Test.verify_code(verification, code)

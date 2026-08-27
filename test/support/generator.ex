@@ -80,7 +80,7 @@ defmodule Kiddo.Generator do
          attempts: 0,
          expires_at: DateTime.add(DateTime.utc_now(), 600, :second),
          verified_at: nil,
-         provider_reference: nil
+         metadata: %{}
        }},
       overrides: overrides
     )

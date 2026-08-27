@@ -19,7 +19,7 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
     assert verification.attempts == 0
     assert DateTime.diff(verification.expires_at, DateTime.utc_now()) in 599..600
 
-    assert :error = Verification.CodeStore.current_code(verification.id)
+    assert verification.metadata == %{}
   end
 
   test "exchanges a verified code and consumes the verification" do
@@ -82,15 +82,15 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
              Auth.exchange_verification_code(Ecto.UUID.generate(), "123456")
   end
 
-  test "uses the development code store for non-test recipients" do
+  test "uses the development mock for non-test recipients" do
     old_recipients = Application.get_env(:kiddo, :verification_test_recipients)
 
     on_exit(fn -> Application.put_env(:kiddo, :verification_test_recipients, old_recipients) end)
     Application.put_env(:kiddo, :verification_test_recipients, %{})
 
     assert {:ok, verification} = Auth.request_verification(@real_recipient, test_ip_address())
-    assert verification.type == :sms_code_store
-    assert {:ok, code} = Verification.CodeStore.current_code(verification.id)
+    assert verification.type == :sms_mock
+    assert %{"code" => code} = verification.metadata
     assert VerificationProvider.development?()
     assert {:ok, token_pair} = Auth.exchange_verification_code(verification.id, code)
     assert is_binary(token_pair.access_token)
@@ -131,6 +131,6 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
 
     assert {:ok, verification} = Auth.request_verification(@real_recipient, test_ip_address())
     assert verification.type == :sms_bird
-    assert verification.provider_reference == "bird-verification-id"
+    assert verification.metadata["provider_reference"] == "bird-verification-id"
   end
 end

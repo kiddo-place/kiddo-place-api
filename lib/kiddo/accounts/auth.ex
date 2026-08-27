@@ -21,7 +21,7 @@ defmodule Kiddo.Accounts.Auth do
          type <- verification_type(recipient),
          expires_at <- DateTime.add(DateTime.utc_now(), verification_lifetime(), :second),
          {:ok, verification} <- create_verification(type, recipient, expires_at, ip_address),
-         {:ok, verification} <- request_and_store_provider_reference(verification) do
+         {:ok, verification} <- request_and_store_metadata(verification) do
       {:ok, verification}
     else
       {:error, reason} ->
@@ -158,7 +158,7 @@ defmodule Kiddo.Accounts.Auth do
   defp verification_type(recipient) do
     cond do
       VerificationProvider.test_recipient?(recipient) -> :sms_test
-      VerificationProvider.development?() -> :sms_code_store
+      VerificationProvider.development?() -> :sms_mock
       true -> :sms_bird
     end
   end
@@ -171,10 +171,10 @@ defmodule Kiddo.Accounts.Auth do
     )
   end
 
-  defp store_provider_reference(verification, nil), do: {:ok, verification}
+  defp store_metadata(verification, metadata) when metadata == %{}, do: {:ok, verification}
 
-  defp store_provider_reference(verification, provider_reference) do
-    Kiddo.Accounts.set_verification_provider_reference(verification, provider_reference)
+  defp store_metadata(verification, metadata) do
+    Kiddo.Accounts.set_verification_metadata(verification, metadata)
   end
 
   defp create_verification(type, recipient, expires_at, ip_address) do
@@ -207,10 +207,10 @@ defmodule Kiddo.Accounts.Auth do
 
   defp rate_limit_error?(_error), do: false
 
-  defp request_and_store_provider_reference(verification) do
+  defp request_and_store_metadata(verification) do
     case VerificationProvider.request(verification) do
-      {:ok, provider_reference} ->
-        case store_provider_reference(verification, provider_reference) do
+      {:ok, metadata} ->
+        case store_metadata(verification, metadata) do
           {:ok, verification} ->
             {:ok, verification}
 

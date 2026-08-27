@@ -1,8 +1,8 @@
 defmodule Kiddo.Accounts.Auth.Verification.Test do
   alias Kiddo.Accounts.Auth.{Verification, VerificationProvider}
 
-  @spec request_code(Verification.t()) :: {:ok, nil}
-  def request_code(_verification), do: {:ok, nil}
+  @spec request_code(Verification.t()) :: {:ok, map()}
+  def request_code(_verification), do: {:ok, %{}}
 
   @spec verify_code(Verification.t(), String.t()) :: :ok | {:error, :invalid_code}
   def verify_code(%Verification{recipient: recipient}, code) do

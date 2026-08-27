@@ -18,7 +18,6 @@ defmodule Kiddo.Application do
        )},
       {Kiddo.RateLimiter, clean_period: :timer.minutes(1)},
       {Phoenix.PubSub, name: Kiddo.PubSub},
-      Kiddo.Accounts.Auth.Verification.CodeStore,
       # Start a worker by calling: Kiddo.Worker.start_link(arg)
       # {Kiddo.Worker, arg},
       # Start to serve requests, typically the last entry
