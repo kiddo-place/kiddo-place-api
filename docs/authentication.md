@@ -125,6 +125,10 @@ curl http://localhost:4000/auth/revoke \
   --data-urlencode "token_type_hint=access_token"
 ```
 
+## Profile creation
+
+After the first login, a user is created, but not yet a profile. To complete the registration and perform API requests, a profile for the current user needs to be created first.
+
 ## Errors
 
 ### Verification Request: Invalid Recipient
