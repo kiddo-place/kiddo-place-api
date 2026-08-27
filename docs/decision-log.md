@@ -25,3 +25,7 @@ I know custom OIDC grants aren't super recommended because of the possible secur
 ## Rolling our own Refresh Tokens
 
 As of writing this, ash_authentication doesn't support refresh tokens, only access tokens. While we could simply have long-lived access tokens, we also want to provide users with good security and privacy standards. Thus we're implementing refresh tokens with all the common security guidance around them (revokation on reuse etc), and short-lived access tokens.
+
+## Querying places with PostGIS vs. Geohashes
+
+PostGIS makes querying places simple, but requires the postgis extension. The official docker postgres image doesn't bundle the postgis extension, and the official postgis image isn't available for ARM, so the mac needs to emulate. That's annoying but fine I guess for local development. Geohashes would remove the need for the postgis extension, but add more query complexity. PostGIS is commonly available as installable extension in managed postgres.

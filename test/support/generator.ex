@@ -11,6 +11,8 @@ defmodule Kiddo.Generator do
     Verification
   }
 
+  alias Kiddo.Places.Place
+
   # note for later:
   # learn more here https://ash.hexdocs.pm/test-resources.html
 
@@ -94,6 +96,29 @@ defmodule Kiddo.Generator do
          display_name: "Batman",
          locale: "en",
          kids: []
+       }},
+      overrides: overrides
+    )
+  end
+
+  def place(overrides \\ []) do
+    seed_generator(
+      {Place,
+       %{
+         name: "Trude-Herr-Park",
+         address: %{
+           street: "Zwirnerstraße",
+           street_number: "16",
+           postal_code: "50678",
+           city: "Köln",
+           country: "Germany"
+         },
+         latitude: 50.9251,
+         longitude: 6.9631,
+         status: :published,
+         attribution: "",
+         source: nil,
+         author_id: nil
        }},
       overrides: overrides
     )
