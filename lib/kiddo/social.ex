@@ -7,6 +7,10 @@ defmodule Kiddo.Social do
 
   json_api do
     routes do
+      base_route "/invite_codes", Kiddo.Social.FriendCode do
+        route :post, "/validate", :validate
+      end
+
       base_route "/friend_requests", Kiddo.Social.FriendRequest do
         index :read
         get :read

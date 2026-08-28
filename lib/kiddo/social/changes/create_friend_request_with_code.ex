@@ -27,7 +27,7 @@ defmodule Kiddo.Social.Changes.CreateFriendRequestWithCode do
   defp actor_id(_context), do: {:error, "authentication is required"}
 
   defp resolve_recipient(code, context) do
-    code = code |> String.trim() |> String.upcase()
+    code = FriendCode.normalize_code(code)
 
     case Ash.get(FriendCode, %{code: code}, scope: context, authorize?: false) do
       {:ok, nil} -> {:error, "friend code is invalid"}

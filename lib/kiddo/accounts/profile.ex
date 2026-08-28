@@ -4,11 +4,9 @@ defmodule Kiddo.Accounts.Profile do
     domain: Kiddo.Accounts,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshJsonApi.Resource]
+    extensions: [AshJsonApi.Resource, AshRateLimiter]
 
   alias Kiddo.Social.{FriendCode, FriendRequest}
-
-  @static_invite_code "HEYKIDDO"
 
   postgres do
     table "profiles"
@@ -27,6 +25,16 @@ defmodule Kiddo.Accounts.Profile do
     field_policy :* do
       authorize_if always()
     end
+  end
+
+  rate_limit do
+    backend Kiddo.RateLimiter
+
+    action :create,
+      limit: 10,
+      per: :timer.minutes(10),
+      key: &Kiddo.RateLimiter.profile_creation_key/2,
+      on: :before_transaction
   end
 
   actions do
@@ -62,7 +70,7 @@ defmodule Kiddo.Accounts.Profile do
       change after_action(fn changeset, profile, context ->
                invite_code = Ash.Changeset.get_argument(changeset, :invite_code)
 
-               if static_invite_code?(invite_code) do
+               if FriendCode.static_invite_code?(invite_code) do
                  {:ok, profile}
                else
                  Ash.create(
@@ -153,12 +161,5 @@ defmodule Kiddo.Accounts.Profile do
 
   identities do
     identity :unique_user, [:user_id]
-  end
-
-  defp static_invite_code?(invite_code) do
-    invite_code
-    |> String.trim()
-    |> String.upcase()
-    |> Kernel.==(@static_invite_code)
   end
 end

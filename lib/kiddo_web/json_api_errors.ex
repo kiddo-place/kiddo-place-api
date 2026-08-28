@@ -9,3 +9,15 @@ defimpl AshJsonApi.ToJsonApiError, for: Kiddo.Accounts.Errors.ProfileRequired do
     }
   end
 end
+
+defimpl AshJsonApi.ToJsonApiError, for: AshRateLimiter.LimitExceeded do
+  def to_json_api_error(error) do
+    %AshJsonApi.Error{
+      status_code: 429,
+      code: "rate_limit_exceeded",
+      title: "RateLimitExceeded",
+      detail: Exception.message(error),
+      meta: %{}
+    }
+  end
+end

@@ -92,6 +92,34 @@ defmodule KiddoWeb.Api.ProfileApiTest do
       )
       |> assert_data_matches(%{"type" => "profile"})
     end
+
+    test "limits profile creation attempts per actor" do
+      user = create_user()
+
+      responses =
+        for _attempt <- 1..11 do
+          Kiddo.Accounts
+          |> post(
+            "/profiles",
+            %{
+              "data" => %{
+                "type" => "profile",
+                "attributes" => %{
+                  "display_name" => "Batman",
+                  "locale" => "en",
+                  "kids" => [],
+                  "invite_code" => "HEYKIDDO"
+                }
+              }
+            },
+            actor: user,
+            router: @router
+          )
+        end
+
+      assert hd(responses).status == 201
+      assert List.last(responses).status == 429
+    end
   end
 
   describe "PATCH /profiles/:id" do
