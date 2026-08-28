@@ -3,7 +3,7 @@ defmodule Kiddo.Generator do
 
   alias Kiddo.Accounts.{Profile, User}
   alias Kiddo.Places.Place
-  alias Kiddo.Social.{Activity, ActivityEvent}
+  alias Kiddo.Social.{Activity, ActivityEvent, FriendCode, FriendRequest, Friendship}
 
   alias Kiddo.Accounts.Auth.{
     AccessToken,
@@ -157,6 +157,42 @@ defmodule Kiddo.Generator do
          kind: :ended,
          author_id: nil,
          activity_id: nil
+       }},
+      overrides: overrides
+    )
+  end
+
+  def friend_code(user, overrides \\ []) do
+    seed_generator(
+      {FriendCode,
+       %{
+         owner_id: user.id,
+         code: "FR1234"
+       }},
+      overrides: overrides
+    )
+  end
+
+  def friend_request(sender, recipient, overrides \\ []) do
+    seed_generator(
+      {FriendRequest,
+       %{
+         sender_id: sender.id,
+         recipient_id: recipient.id,
+         status: :pending,
+         friendship_id: nil,
+         responded_at: nil
+       }},
+      overrides: overrides
+    )
+  end
+
+  def friendship(requester, recipient, overrides \\ []) do
+    seed_generator(
+      {Friendship,
+       %{
+         requester_id: requester.id,
+         recipient_id: recipient.id
        }},
       overrides: overrides
     )

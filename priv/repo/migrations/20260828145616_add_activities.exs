@@ -72,7 +72,8 @@ defmodule Kiddo.Repo.Migrations.AddActivities do
             type: :uuid,
             prefix: "public",
             on_delete: :delete_all
-          ), null: false
+          ),
+          null: false
 
       add :created_at, :utc_datetime_usec,
         null: false,

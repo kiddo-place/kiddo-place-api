@@ -37,7 +37,8 @@ defmodule Kiddo.Accounts.User do
 
   json_api do
     type "user"
-    always_include_linkage [:profile]
+    always_include_linkage [:profile, :friend_code]
+    includes [:profile, :friend_code]
   end
 
   actions do
@@ -45,7 +46,7 @@ defmodule Kiddo.Accounts.User do
 
     read :me do
       get? true
-      prepare build(load: [:profile])
+      prepare build(load: [:profile, :friend_code])
     end
 
     create :create do
@@ -108,6 +109,12 @@ defmodule Kiddo.Accounts.User do
 
     has_one :profile, Kiddo.Accounts.Profile do
       allow_nil? true
+      public? true
+    end
+
+    has_one :friend_code, Kiddo.Social.FriendCode do
+      allow_nil? true
+      destination_attribute :owner_id
       public? true
     end
 

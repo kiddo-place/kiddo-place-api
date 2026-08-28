@@ -7,6 +7,25 @@ defmodule Kiddo.Social do
 
   json_api do
     routes do
+      base_route "/friend_requests", Kiddo.Social.FriendRequest do
+        index :read
+        get :read
+        post :send
+
+        # i don't like these RPC-style endpoints that much, i think it would be
+        # more RESTful to have something like a FriendRequestResponse resource.
+        # However, that adds more complexity for the sake of making it more
+        # RESTful. Maybe i'll change my mind one day.
+        patch :accept, route: "/:id/accept"
+        patch :ignore, route: "/:id/ignore"
+      end
+
+      base_route "/friendships", Kiddo.Social.Friendship do
+        index :read
+        get :read
+        delete :remove
+      end
+
       base_route "/activities", Kiddo.Social.Activity do
         post :create
       end
@@ -18,6 +37,9 @@ defmodule Kiddo.Social do
   end
 
   resources do
+    resource Kiddo.Social.FriendCode
+    resource Kiddo.Social.Friendship
+    resource Kiddo.Social.FriendRequest
     resource Kiddo.Social.Activity
     resource Kiddo.Social.ActivityEvent
   end

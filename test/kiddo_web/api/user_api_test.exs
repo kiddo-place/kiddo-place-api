@@ -4,6 +4,7 @@ defmodule KiddoWeb.Api.UserApiTest do
   import AshJsonApi.Test
 
   alias Kiddo.Accounts.{Profile, User}
+  alias Kiddo.Social.FriendCode
 
   @router KiddoWeb.AshJsonApiRouter
 
@@ -17,7 +18,10 @@ defmodule KiddoWeb.Api.UserApiTest do
       |> assert_data_matches(%{
         "id" => ^user_id,
         "type" => "user",
-        "relationships" => %{"profile" => %{"data" => nil}}
+        "relationships" => %{
+          "profile" => %{"data" => nil},
+          "friend_code" => %{"data" => nil}
+        }
       })
     end
 
@@ -33,6 +37,41 @@ defmodule KiddoWeb.Api.UserApiTest do
           "profile" => %{"data" => %{"id" => ^profile_id, "type" => "profile"}}
         }
       })
+    end
+
+    test "returns the authenticated user's friend code by default" do
+      user = create_user()
+      create_profile(user, %{display_name: "Batman", locale: "en", kids: []})
+      friend_code = Ash.get!(FriendCode, %{owner_id: user.id}, authorize?: false)
+      friend_code_id = friend_code.id
+
+      Kiddo.Accounts
+      |> get("/users/me", status: 200, actor: user, router: @router)
+      |> assert_data_matches(%{
+        "relationships" => %{
+          "friend_code" => %{"data" => %{"id" => ^friend_code_id, "type" => "friend_code"}}
+        }
+      })
+    end
+
+    test "includes locale for the authenticated user's profile" do
+      user = create_user()
+      profile = create_profile(user, %{display_name: "Batman", locale: "de", kids: []})
+      profile_id = profile.id
+
+      Kiddo.Accounts
+      |> get("/users/me?include=profile", status: 200, actor: user, router: @router)
+      |> assert_has_matching_include(fn
+        %{
+          "id" => ^profile_id,
+          "type" => "profile",
+          "attributes" => %{"locale" => "de"}
+        } ->
+          true
+
+        _ ->
+          false
+      end)
     end
 
     test "requires authentication" do

@@ -29,3 +29,7 @@ As of writing this, ash_authentication doesn't support refresh tokens, only acce
 ## Querying places with PostGIS vs. Geohashes
 
 PostGIS makes querying places simple, but requires the postgis extension. The official docker postgres image doesn't bundle the postgis extension, and the official postgis image isn't available for ARM, so the mac needs to emulate. That's annoying but fine I guess for local development. Geohashes would remove the need for the postgis extension, but add more query complexity. PostGIS is commonly available as installable extension in managed postgres.
+
+## Friend Codes to add a user as friend
+
+Searching a user by their name isn't very privacy friendly. We can't use the phone number because not everyone logs in with SMS. The easiest approach is that each user has a friend code that they can share with their friends.

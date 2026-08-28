@@ -6,6 +6,8 @@ defmodule Kiddo.Accounts.Profile do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshJsonApi.Resource]
 
+  alias Kiddo.Social.FriendCode
+
   postgres do
     table "profiles"
     repo Kiddo.Repo
@@ -15,13 +17,40 @@ defmodule Kiddo.Accounts.Profile do
     type "profile"
   end
 
+  field_policies do
+    field_policy :locale do
+      authorize_if expr(user_id == ^actor(:id))
+    end
+
+    field_policy :* do
+      authorize_if always()
+    end
+  end
+
   actions do
     defaults [:read]
+
+    read :read_public do
+      public? true
+      prepare build(select: [:id, :display_name, :kids])
+    end
 
     create :create do
       primary? true
       accept [:display_name, :locale, :kids]
       change relate_actor(:user)
+
+      change after_action(fn _changeset, profile, context ->
+               case Ash.create(
+                      FriendCode,
+                      %{owner_id: profile.user_id},
+                      action: :create,
+                      scope: context
+                    ) do
+                 {:ok, _friend_code} -> {:ok, profile}
+                 {:error, error} -> {:error, error}
+               end
+             end)
     end
 
     update :update do
@@ -30,8 +59,14 @@ defmodule Kiddo.Accounts.Profile do
   end
 
   policies do
-    policy action_type(:read) do
+    policy action(:read) do
       authorize_if relates_to_actor_via(:user)
+    end
+
+    policy action(:read_public) do
+      authorize_if relates_to_actor_via([:sent_friend_requests, :recipient])
+      authorize_if relates_to_actor_via([:friendships_as_requester, :recipient])
+      authorize_if relates_to_actor_via([:friendships_as_recipient, :requester])
     end
 
     policy action_type(:create) do
@@ -68,6 +103,24 @@ defmodule Kiddo.Accounts.Profile do
   relationships do
     belongs_to :user, Kiddo.Accounts.User do
       allow_nil? false
+      public? false
+    end
+
+    has_many :sent_friend_requests, Kiddo.Social.FriendRequest do
+      source_attribute :user_id
+      destination_attribute :sender_id
+      public? false
+    end
+
+    has_many :friendships_as_requester, Kiddo.Social.Friendship do
+      source_attribute :user_id
+      destination_attribute :requester_id
+      public? false
+    end
+
+    has_many :friendships_as_recipient, Kiddo.Social.Friendship do
+      source_attribute :user_id
+      destination_attribute :recipient_id
       public? false
     end
   end

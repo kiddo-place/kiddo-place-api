@@ -4,6 +4,7 @@ defmodule Kiddo.Accounts.ProfileTest do
   import Kiddo.Generator
 
   alias Kiddo.Accounts.Profile
+  alias Kiddo.Social.FriendCode
 
   describe "create :create" do
     test "creates a profile for the actor" do
@@ -21,6 +22,26 @@ defmodule Kiddo.Accounts.ProfileTest do
       assert profile.display_name == "Batman"
       assert profile.locale == "en"
       assert profile.kids == []
+
+      assert {:ok, [friend_code]} = Ash.read(FriendCode, actor: user)
+      assert friend_code.owner_id == user.id
+      assert String.length(friend_code.code) == 6
+    end
+
+    test "creates a friend code for the actor" do
+      user = generate(user())
+
+      assert {:ok, _profile} =
+               Ash.create(
+                 Profile,
+                 %{display_name: "Batman", locale: "en", kids: []},
+                 action: :create,
+                 actor: user
+               )
+
+      assert {:ok, [friend_code]} = Ash.read(FriendCode, actor: user)
+      assert friend_code.owner_id == user.id
+      assert String.length(friend_code.code) == 6
     end
 
     test "can only create one profile" do
@@ -114,6 +135,49 @@ defmodule Kiddo.Accounts.ProfileTest do
       user_b = generate(user())
 
       assert {:ok, []} = Ash.read(Profile, actor: user_b)
+    end
+  end
+
+  describe "read :read_public" do
+    test "returns only fields that are public to a friend request recipient" do
+      sender = generate(user())
+      generate(profile(sender, display_name: "Batman", locale: "de", kids: ["Robin"]))
+      recipient = generate(user())
+      generate(profile(recipient))
+      generate(friend_request(sender, recipient))
+
+      assert {:ok, [profile]} = Ash.read(Profile, action: :read_public, actor: recipient)
+
+      assert profile.display_name == "Batman"
+      assert profile.kids == ["Robin"]
+      assert %Ash.NotLoaded{} = profile.locale
+    end
+
+    test "returns a profile to a friendship participant" do
+      requester = generate(user())
+      generate(profile(requester))
+      recipient = generate(user())
+      recipient_profile = generate(profile(recipient))
+      generate(friendship(requester, recipient))
+
+      assert {:ok, [profile]} = Ash.read(Profile, action: :read_public, actor: requester)
+      assert profile.id == recipient_profile.id
+    end
+
+    test "does not return profiles to unrelated actors" do
+      profile_user = generate(user())
+      profile = generate(profile(profile_user))
+      actor = generate(user())
+      generate(profile(actor))
+
+      assert {:ok, []} = Ash.read(Profile, action: :read_public, actor: actor)
+
+      assert {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Query.NotFound{}]}} =
+               Ash.get(Profile, profile.id,
+                 action: :read_public,
+                 actor: actor,
+                 domain: Kiddo.Accounts
+               )
     end
   end
 
