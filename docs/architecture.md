@@ -41,6 +41,8 @@ Planned Data Model, might change in the future:
     - a user sending a request to another user to be friends
   - Resource: Activity
     - a post of a user saying "I'm at this place with my kids"
+  - Resource: ActivityStatus
+    - a status update to an activity, e.g. the activity ended
   - Resource: FeedItem
     - the activities (and maybe future other resources) listed in a user's feed
 
