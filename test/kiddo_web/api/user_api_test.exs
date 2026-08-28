@@ -2,6 +2,7 @@ defmodule KiddoWeb.Api.UserApiTest do
   use Kiddo.DataCase, async: false
 
   import AshJsonApi.Test
+  import Kiddo.Generator
 
   alias Kiddo.Accounts.{Profile, User}
   alias Kiddo.Social.FriendCode
@@ -90,9 +91,13 @@ defmodule KiddoWeb.Api.UserApiTest do
   end
 
   defp create_profile(user, %{} = attrs) do
+    inviter = create_user()
+    generate(profile(inviter))
+    invite_code = generate(friend_code(inviter, code: "INV-#{String.upcase(inviter.id)}"))
+
     Ash.create!(
       Profile,
-      attrs,
+      Map.put(attrs, :invite_code, invite_code.code),
       action: :create,
       actor: user,
       domain: Kiddo.Accounts

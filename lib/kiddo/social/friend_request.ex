@@ -77,7 +77,7 @@ defmodule Kiddo.Social.FriendRequest do
       primary? true
       accept []
       transaction? true
-      argument :friend_code, :string, allow_nil?: false, sensitive?: true
+      argument :friend_code, :string, allow_nil?: false
 
       change relate_actor(:sender)
       change Kiddo.Social.Changes.CreateFriendRequestWithCode

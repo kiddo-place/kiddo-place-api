@@ -6,7 +6,9 @@ defmodule Kiddo.Accounts.Profile do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshJsonApi.Resource]
 
-  alias Kiddo.Social.FriendCode
+  alias Kiddo.Social.{FriendCode, FriendRequest}
+
+  @static_invite_code "HEYKIDDO"
 
   postgres do
     table "profiles"
@@ -38,6 +40,8 @@ defmodule Kiddo.Accounts.Profile do
     create :create do
       primary? true
       accept [:display_name, :locale, :kids]
+      argument :invite_code, :string, allow_nil?: false
+      transaction? true
       change relate_actor(:user)
 
       change after_action(fn _changeset, profile, context ->
@@ -47,8 +51,30 @@ defmodule Kiddo.Accounts.Profile do
                       action: :create,
                       scope: context
                     ) do
-                 {:ok, _friend_code} -> {:ok, profile}
-                 {:error, error} -> {:error, error}
+                 {:ok, _friend_code} ->
+                   {:ok, profile}
+
+                 {:error, error} ->
+                   {:error, error}
+               end
+             end)
+
+      change after_action(fn changeset, profile, context ->
+               invite_code = Ash.Changeset.get_argument(changeset, :invite_code)
+
+               if static_invite_code?(invite_code) do
+                 {:ok, profile}
+               else
+                 Ash.create(
+                   FriendRequest,
+                   %{friend_code: invite_code},
+                   action: :send,
+                   scope: context
+                 )
+                 |> case do
+                   {:ok, _friend_request} -> {:ok, profile}
+                   {:error, error} -> {:error, error}
+                 end
                end
              end)
     end
@@ -127,5 +153,12 @@ defmodule Kiddo.Accounts.Profile do
 
   identities do
     identity :unique_user, [:user_id]
+  end
+
+  defp static_invite_code?(invite_code) do
+    invite_code
+    |> String.trim()
+    |> String.upcase()
+    |> Kernel.==(@static_invite_code)
   end
 end

@@ -4,16 +4,24 @@ defmodule Kiddo.Accounts.ProfileTest do
   import Kiddo.Generator
 
   alias Kiddo.Accounts.Profile
-  alias Kiddo.Social.FriendCode
+  alias Kiddo.Social.{FriendCode, FriendRequest}
 
   describe "create :create" do
-    test "creates a profile for the actor" do
+    setup do
+      inviter = generate(user())
+      generate(profile(inviter))
+      invite_code = generate(friend_code(inviter))
+
+      %{invite_code: invite_code.code, inviter: inviter}
+    end
+
+    test "creates a profile for the actor", %{invite_code: invite_code} do
       user = generate(user())
 
       assert {:ok, profile} =
                Ash.create(
                  Profile,
-                 %{display_name: "Batman", locale: "en", kids: []},
+                 %{display_name: "Batman", locale: "en", kids: [], invite_code: invite_code},
                  action: :create,
                  actor: user
                )
@@ -28,13 +36,13 @@ defmodule Kiddo.Accounts.ProfileTest do
       assert String.length(friend_code.code) == 6
     end
 
-    test "creates a friend code for the actor" do
+    test "creates a friend code for the actor", %{invite_code: invite_code} do
       user = generate(user())
 
       assert {:ok, _profile} =
                Ash.create(
                  Profile,
-                 %{display_name: "Batman", locale: "en", kids: []},
+                 %{display_name: "Batman", locale: "en", kids: [], invite_code: invite_code},
                  action: :create,
                  actor: user
                )
@@ -44,9 +52,43 @@ defmodule Kiddo.Accounts.ProfileTest do
       assert String.length(friend_code.code) == 6
     end
 
-    test "can only create one profile" do
+    test "sends a friend request to the invite code", %{
+      invite_code: invite_code,
+      inviter: inviter
+    } do
       user = generate(user())
-      attrs = %{display_name: "Batman", locale: "en", kids: []}
+
+      assert {:ok, _profile} =
+               Ash.create(
+                 Profile,
+                 %{display_name: "Batman", locale: "en", kids: [], invite_code: invite_code},
+                 action: :create,
+                 actor: user
+               )
+
+      assert {:ok, [friend_request]} = Ash.read(FriendRequest, authorize?: false)
+      assert friend_request.sender_id == user.id
+      assert friend_request.recipient_id == inviter.id
+      assert friend_request.status == :pending
+    end
+
+    test "allows the static invite code without sending a friend request" do
+      user = generate(user())
+
+      assert {:ok, _profile} =
+               Ash.create(
+                 Profile,
+                 %{display_name: "Batman", locale: "en", kids: [], invite_code: "HEYKIDDO"},
+                 action: :create,
+                 actor: user
+               )
+
+      assert {:ok, []} = Ash.read(FriendRequest, authorize?: false)
+    end
+
+    test "can only create one profile", %{invite_code: invite_code} do
+      user = generate(user())
+      attrs = %{display_name: "Batman", locale: "en", kids: [], invite_code: invite_code}
 
       assert {:ok, _profile} = Ash.create(Profile, attrs, action: :create, actor: user)
 
@@ -62,7 +104,7 @@ defmodule Kiddo.Accounts.ProfileTest do
                Ash.create(Profile, attrs, action: :create, actor: user)
     end
 
-    test "requires a display_name" do
+    test "requires a display_name", %{invite_code: invite_code} do
       user = generate(user())
 
       assert {:error,
@@ -71,13 +113,13 @@ defmodule Kiddo.Accounts.ProfileTest do
               }} =
                Ash.create(
                  Profile,
-                 %{locale: "en", kids: []},
+                 %{locale: "en", kids: [], invite_code: invite_code},
                  action: :create,
                  actor: user
                )
     end
 
-    test "requires a locale" do
+    test "requires a locale", %{invite_code: invite_code} do
       user = generate(user())
 
       assert {:error,
@@ -86,13 +128,13 @@ defmodule Kiddo.Accounts.ProfileTest do
               }} =
                Ash.create(
                  Profile,
-                 %{display_name: "Batman", kids: []},
+                 %{display_name: "Batman", kids: [], invite_code: invite_code},
                  action: :create,
                  actor: user
                )
     end
 
-    test "requires kids" do
+    test "requires kids", %{invite_code: invite_code} do
       user = generate(user())
 
       assert {:error,
@@ -101,10 +143,48 @@ defmodule Kiddo.Accounts.ProfileTest do
               }} =
                Ash.create(
                  Profile,
-                 %{display_name: "Batman", locale: "en"},
+                 %{display_name: "Batman", locale: "en", invite_code: invite_code},
                  action: :create,
                  actor: user
                )
+    end
+
+    test "requires an invite code" do
+      user = generate(user())
+
+      assert {:error,
+              %Ash.Error.Invalid{
+                errors: [%Ash.Error.Changes.Required{field: :invite_code}]
+              }} =
+               Ash.create(
+                 Profile,
+                 %{display_name: "Batman", locale: "en", kids: []},
+                 action: :create,
+                 actor: user
+               )
+    end
+
+    test "rejects an invalid invite code and rolls back the profile" do
+      user = generate(user())
+
+      assert {:error, %Ash.Error.Invalid{}} =
+               Ash.create(
+                 Profile,
+                 %{display_name: "Batman", locale: "en", kids: [], invite_code: "INVALID"},
+                 action: :create,
+                 actor: user
+               )
+
+      assert {:ok, nil} =
+               Ash.get(Profile, %{user_id: user.id}, authorize?: false, not_found_error?: false)
+
+      assert {:ok, nil} =
+               Ash.get(FriendCode, %{owner_id: user.id},
+                 authorize?: false,
+                 not_found_error?: false
+               )
+
+      assert {:ok, []} = Ash.read(FriendRequest, authorize?: false)
     end
   end
 
