@@ -1,0 +1,156 @@
+defmodule Kiddo.Social.Activity do
+  use Ash.Resource,
+    otp_app: :kiddo,
+    domain: Kiddo.Social,
+    data_layer: AshPostgres.DataLayer,
+    authorizers: [Ash.Policy.Authorizer],
+    extensions: [AshJsonApi.Resource]
+
+  alias Kiddo.Places.PlaceSnapshot
+
+  postgres do
+    table "activities"
+    repo Kiddo.Repo
+
+    custom_indexes do
+      index [:status, {:desc, :created_at}]
+      index [:created_at]
+    end
+
+    references do
+      reference :author, on_delete: :nilify, index?: true
+      reference :place, on_delete: :nilify, index?: true
+    end
+  end
+
+  json_api do
+    type "activity"
+  end
+
+  actions do
+    defaults [:read]
+
+    create :create do
+      accept [:note, :kids]
+      argument :place_id, :uuid, allow_nil?: true
+      argument :new_place, :map, allow_nil?: true
+      validate present([:place_id, :new_place], exactly: 1)
+      change relate_actor(:author)
+      change Kiddo.Social.Changes.StorePlaceSnapshot
+    end
+
+    update :update do
+      public? false
+      accept [:note, :kids]
+    end
+
+    update :end do
+      public? false
+      accept []
+      change set_attribute(:status, :ended)
+      change set_attribute(:ended_at, &DateTime.utc_now/0)
+    end
+
+    destroy :destroy do
+      public? false
+    end
+  end
+
+  policies do
+    policy action_type(:read) do
+      forbid_unless Kiddo.Accounts.Policies.HasProfile
+      error_message &Kiddo.Accounts.Policies.HasProfile.error_message/2
+      authorize_if relates_to_actor_via(:author)
+    end
+
+    policy action(:create) do
+      forbid_unless Kiddo.Accounts.Policies.HasProfile
+      error_message &Kiddo.Accounts.Policies.HasProfile.error_message/2
+      authorize_if relating_to_actor(:author)
+    end
+
+    policy action(:update) do
+      forbid_unless Kiddo.Accounts.Policies.HasProfile
+      error_message &Kiddo.Accounts.Policies.HasProfile.error_message/2
+      authorize_if relates_to_actor_via(:author)
+    end
+
+    policy action(:end) do
+      forbid_unless Kiddo.Accounts.Policies.HasProfile
+      error_message &Kiddo.Accounts.Policies.HasProfile.error_message/2
+      authorize_if relates_to_actor_via(:author)
+    end
+
+    policy action(:destroy) do
+      # this is only for admins right now. it's not publicly exposed
+      authorize_if always()
+    end
+  end
+
+  attributes do
+    uuid_primary_key :id
+
+    attribute :place_snapshot, PlaceSnapshot do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :note, :string do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :kids, {:array, :string} do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :status, :atom do
+      allow_nil? false
+      default :active
+      public? true
+      constraints one_of: [:active, :ended]
+    end
+
+    attribute :author_id, :uuid do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :place_id, :uuid do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :ended_at, :utc_datetime_usec do
+      public? true
+    end
+
+    create_timestamp :created_at do
+      public? true
+    end
+
+    update_timestamp :updated_at do
+      public? true
+    end
+  end
+
+  relationships do
+    belongs_to :author, Kiddo.Accounts.User do
+      define_attribute? false
+      allow_nil? true
+      public? true
+    end
+
+    belongs_to :place, Kiddo.Places.Place do
+      define_attribute? false
+      allow_nil? true
+      public? true
+    end
+
+    has_many :activity_events, Kiddo.Social.ActivityEvent do
+      destination_attribute :activity_id
+      public? true
+    end
+  end
+end

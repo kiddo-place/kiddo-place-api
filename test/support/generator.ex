@@ -2,6 +2,8 @@ defmodule Kiddo.Generator do
   use Ash.Generator
 
   alias Kiddo.Accounts.{Profile, User}
+  alias Kiddo.Places.Place
+  alias Kiddo.Social.{Activity, ActivityEvent}
 
   alias Kiddo.Accounts.Auth.{
     AccessToken,
@@ -10,8 +12,6 @@ defmodule Kiddo.Generator do
     UserIdentity,
     Verification
   }
-
-  alias Kiddo.Places.Place
 
   # note for later:
   # learn more here https://ash.hexdocs.pm/test-resources.html
@@ -119,6 +119,44 @@ defmodule Kiddo.Generator do
          attribution: "",
          source: nil,
          author_id: nil
+       }},
+      overrides: overrides
+    )
+  end
+
+  def activity(user, overrides \\ []) do
+    seed_generator(
+      {Activity,
+       %{
+         author_id: user.id,
+         kids: [],
+         note: nil,
+         status: :active,
+         place_snapshot: %{
+           id: Ecto.UUID.generate(),
+           name: "Trude-Herr-Park",
+           address: %{
+             street: "Zwirnerstraße",
+             street_number: "16",
+             postal_code: "50678",
+             city: "Köln",
+             country: "Germany"
+           },
+           latitude: 50.9251,
+           longitude: 6.9631
+         }
+       }},
+      overrides: overrides
+    )
+  end
+
+  def activity_event(overrides \\ []) do
+    seed_generator(
+      {ActivityEvent,
+       %{
+         kind: :ended,
+         author_id: nil,
+         activity_id: nil
        }},
       overrides: overrides
     )

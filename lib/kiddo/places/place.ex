@@ -22,6 +22,10 @@ defmodule Kiddo.Places.Place do
         down "DROP INDEX places_coordinates_gist_index;"
       end
     end
+
+    references do
+      reference :author, on_delete: :nilify, index?: true
+    end
   end
 
   json_api do
@@ -34,10 +38,7 @@ defmodule Kiddo.Places.Place do
     read :nearby do
       argument :latitude, :float, allow_nil?: false, constraints: [min: -90, max: 90]
       argument :longitude, :float, allow_nil?: false, constraints: [min: -180, max: 180]
-
-      argument :radius_meters, :integer,
-        allow_nil?: false,
-        constraints: [min: 1, max: 100_000]
+      argument :radius_meters, :integer, allow_nil?: false, constraints: [min: 1, max: 100_000]
 
       filter expr(
                status == :published and
@@ -53,14 +54,14 @@ defmodule Kiddo.Places.Place do
     end
 
     create :create do
-      accept [:name, :address, :latitude, :longitude, :status, :source, :attribution]
       public? false
+      accept [:name, :address, :latitude, :longitude, :status, :source, :attribution]
       change relate_actor(:author, allow_nil?: true)
     end
 
     update :update do
-      accept [:name, :address, :latitude, :longitude, :status, :source, :attribution]
       public? false
+      accept [:name, :address, :latitude, :longitude, :status, :source, :attribution]
     end
 
     destroy :destroy do
@@ -70,13 +71,11 @@ defmodule Kiddo.Places.Place do
 
   policies do
     policy action_type(:read) do
+      # don't allow read/list access to places without a profile at all, not just filtered
       access_type :strict
       forbid_unless Kiddo.Accounts.Policies.HasProfile
+      error_message &Kiddo.Accounts.Policies.HasProfile.error_message/2
       authorize_if always()
-
-      error_message fn subject, context ->
-        Kiddo.Accounts.Policies.HasProfile.error_message(subject, context)
-      end
     end
 
     # TODO: create/update/destroy actions should only be usable by admins.
