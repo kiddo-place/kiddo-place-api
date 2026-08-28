@@ -4,7 +4,7 @@ defmodule Kiddo.Places.ActivityTest do
   import Kiddo.Generator
 
   alias Kiddo.Places.{PlaceSnapshot, Address}
-  alias Kiddo.Social.{Activity}
+  alias Kiddo.Social.{Activity, ActivityEvent}
 
   describe "create :create" do
     test "creates an activity with an existing place" do
