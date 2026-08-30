@@ -11,6 +11,10 @@ defmodule Kiddo.Accounts.Profile do
   postgres do
     table "profiles"
     repo Kiddo.Repo
+
+    references do
+      reference :user, on_delete: :delete
+    end
   end
 
   json_api do

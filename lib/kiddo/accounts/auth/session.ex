@@ -22,6 +22,10 @@ defmodule Kiddo.Accounts.Auth.Session do
       index [:user_id]
       index [:status]
     end
+
+    references do
+      reference :user, on_delete: :delete
+    end
   end
 
   actions do

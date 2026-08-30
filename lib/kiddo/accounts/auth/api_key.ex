@@ -12,6 +12,10 @@ defmodule Kiddo.Accounts.Auth.ApiKey do
   postgres do
     table "api_keys"
     repo Kiddo.Repo
+
+    references do
+      reference :user, on_delete: :delete, index?: true
+    end
   end
 
   actions do

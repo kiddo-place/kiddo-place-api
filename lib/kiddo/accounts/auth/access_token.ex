@@ -9,6 +9,15 @@ defmodule Kiddo.Accounts.Auth.AccessToken do
   postgres do
     table "access_tokens"
     repo Kiddo.Repo
+
+    custom_indexes do
+      index [:subject]
+      index [:expires_at]
+    end
+
+    references do
+      reference :session, on_delete: :delete, index?: true
+    end
   end
 
   actions do

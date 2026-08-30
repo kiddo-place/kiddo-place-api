@@ -27,6 +27,10 @@ defmodule Kiddo.Social.FriendCode do
   postgres do
     table "friend_codes"
     repo Kiddo.Repo
+
+    references do
+      reference :owner, on_delete: :delete
+    end
   end
 
   json_api do

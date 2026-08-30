@@ -18,7 +18,7 @@ defmodule Kiddo.Social.ActivityEvent do
     end
 
     references do
-      reference :author, on_delete: :nilify, index?: true
+      reference :author, on_delete: :delete, index?: true
       reference :activity, on_delete: :delete
     end
   end

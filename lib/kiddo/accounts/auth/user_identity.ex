@@ -13,6 +13,10 @@ defmodule Kiddo.Accounts.Auth.UserIdentity do
   postgres do
     table "user_identities"
     repo Kiddo.Repo
+
+    references do
+      reference :user, on_delete: :delete, index?: true
+    end
   end
 
   actions do
@@ -28,6 +32,13 @@ defmodule Kiddo.Accounts.Auth.UserIdentity do
   policies do
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()
+    end
+  end
+
+  attributes do
+    attribute :user_id, :uuid do
+      allow_nil? false
+      writable? true
     end
   end
 end

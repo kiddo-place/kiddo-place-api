@@ -14,6 +14,11 @@ defmodule Kiddo.Accounts.Auth.RefreshToken do
       index [:user_id]
       index [:expires_at]
     end
+
+    references do
+      reference :session, on_delete: :delete
+      reference :user, on_delete: :delete
+    end
   end
 
   actions do
