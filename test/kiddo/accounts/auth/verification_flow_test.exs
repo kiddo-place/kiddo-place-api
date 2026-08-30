@@ -27,7 +27,7 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
     assert {:ok, token_pair} = Auth.exchange_verification_code(verification.id, "123456")
     assert is_binary(token_pair.access_token)
 
-    assert {:ok, verified} = Ash.get(Verification, verification.id, domain: Kiddo.Accounts)
+    assert {:ok, verified} = Ash.get(Verification, verification.id)
     assert verified.status == :verified
     assert %DateTime{} = verified.verified_at
 
@@ -43,14 +43,14 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
                Auth.exchange_verification_code(verification.id, "000000")
     end
 
-    assert {:ok, pending} = Ash.get(Verification, verification.id, domain: Kiddo.Accounts)
+    assert {:ok, pending} = Ash.get(Verification, verification.id)
     assert pending.status == :pending
     assert pending.attempts == 9
 
     assert {:error, :invalid_code} =
              Auth.exchange_verification_code(verification.id, "000000")
 
-    assert {:ok, failed} = Ash.get(Verification, verification.id, domain: Kiddo.Accounts)
+    assert {:ok, failed} = Ash.get(Verification, verification.id)
     assert failed.status == :failed
     assert failed.attempts == 10
   end
@@ -65,14 +65,13 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
                  expires_at: DateTime.add(DateTime.utc_now(), -1, :second)
                },
                action: :create,
-               domain: Kiddo.Accounts,
                authorize?: false
              )
 
     assert {:error, :expired} =
              Auth.exchange_verification_code(verification.id, "123456")
 
-    assert {:ok, expired} = Ash.get(Verification, verification.id, domain: Kiddo.Accounts)
+    assert {:ok, expired} = Ash.get(Verification, verification.id)
     assert expired.status == :expired
     assert expired.attempts == 0
   end

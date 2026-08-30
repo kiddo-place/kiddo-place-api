@@ -9,7 +9,7 @@ defmodule Kiddo.Accounts.UserTest do
     test "returns the current user without a profile" do
       user = generate(user())
 
-      assert {:ok, [me]} = Ash.read(User, action: :me, actor: user, domain: Kiddo.Accounts)
+      assert {:ok, [me]} = Ash.read(User, action: :me, actor: user)
 
       assert me.id == user.id
       assert is_nil(me.profile)
@@ -19,13 +19,13 @@ defmodule Kiddo.Accounts.UserTest do
       user = generate(user())
       profile = generate(profile(user))
 
-      assert {:ok, [me]} = Ash.read(User, action: :me, actor: user, domain: Kiddo.Accounts)
+      assert {:ok, [me]} = Ash.read(User, action: :me, actor: user)
       assert me.profile.id == profile.id
     end
 
     test "fails without an actor" do
       assert {:error, %Ash.Error.Forbidden{}} =
-               Ash.read(User, action: :me, actor: nil, domain: Kiddo.Accounts)
+               Ash.read(User, action: :me, actor: nil)
     end
   end
 
@@ -64,6 +64,41 @@ defmodule Kiddo.Accounts.UserTest do
 
       assert {:ok, [%{strategy: "google", uid: ^uid, user_id: ^user_id}]} =
                Kiddo.Accounts.find_user_identity_by_strategy_and_uid("google", uid)
+    end
+  end
+
+  describe "update :update" do
+    test "updates a user" do
+      user = generate(user())
+
+      assert {:ok, updated_user} =
+               Ash.update(
+                 user,
+                 %{locale: "de"},
+                 action: :update,
+                 actor: user
+               )
+
+      assert updated_user.locale == "de"
+    end
+
+    test "cannot update another user" do
+      user_a = generate(user())
+      _profile_user_a = generate(profile(user_a))
+      user_b = generate(user())
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Ash.update(
+                 user_a,
+                 %{locale: "de"},
+                 action: :update,
+                 actor: user_b
+               )
+
+      assert {:ok, unchanged_user} =
+               Ash.get(User, user_a.id, authorize?: false)
+
+      assert unchanged_user.locale == nil
     end
   end
 end

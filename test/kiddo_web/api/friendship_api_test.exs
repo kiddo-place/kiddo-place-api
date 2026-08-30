@@ -54,10 +54,10 @@ defmodule KiddoWeb.Api.FriendshipApiTest do
       friendship = generate(friendship(requester, recipient))
 
       requester_profile =
-        generate(profile(requester, display_name: "Requester", locale: "de"))
+        generate(profile(requester, display_name: "Requester"))
 
       recipient_profile =
-        generate(profile(recipient, display_name: "Recipient", locale: "en"))
+        generate(profile(recipient, display_name: "Recipient"))
 
       requester_profile_id = requester_profile.id
       recipient_profile_id = recipient_profile.id
@@ -75,16 +75,14 @@ defmodule KiddoWeb.Api.FriendshipApiTest do
           "type" => "profile",
           "attributes" => attributes
         } ->
-          attributes["display_name"] == "Requester" and
-            attributes["locale"] == nil
+          attributes["display_name"] == "Requester"
 
         %{
           "id" => ^recipient_profile_id,
           "type" => "profile",
           "attributes" => attributes
         } ->
-          attributes["display_name"] == "Recipient" and
-            attributes["locale"] == nil
+          attributes["display_name"] == "Recipient"
 
         _ ->
           false

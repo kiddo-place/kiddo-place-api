@@ -49,6 +49,11 @@ defmodule Kiddo.Accounts.User do
       prepare build(load: [:profile, :friend_code])
     end
 
+    update :update do
+      accept [:locale]
+      public? true
+    end
+
     create :create do
       accept []
       public? false
@@ -96,10 +101,19 @@ defmodule Kiddo.Accounts.User do
     policy [action(:me), actor_present()] do
       authorize_if expr(id == ^actor(:id))
     end
+
+    policy [action_type(:update), actor_present()] do
+      authorize_if expr(id == ^actor(:id))
+    end
   end
 
   attributes do
     uuid_primary_key :id
+
+    attribute :locale, :string do
+      allow_nil? true
+      public? true
+    end
   end
 
   relationships do

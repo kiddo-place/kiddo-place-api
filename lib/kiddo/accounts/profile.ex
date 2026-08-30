@@ -17,16 +17,6 @@ defmodule Kiddo.Accounts.Profile do
     type "profile"
   end
 
-  field_policies do
-    field_policy :locale do
-      authorize_if expr(user_id == ^actor(:id))
-    end
-
-    field_policy :* do
-      authorize_if always()
-    end
-  end
-
   rate_limit do
     backend Kiddo.RateLimiter
 
@@ -40,14 +30,9 @@ defmodule Kiddo.Accounts.Profile do
   actions do
     defaults [:read]
 
-    read :read_public do
-      public? true
-      prepare build(select: [:id, :display_name, :kids])
-    end
-
     create :create do
       primary? true
-      accept [:display_name, :locale, :kids]
+      accept [:display_name, :kids]
       argument :invite_code, :string, allow_nil?: false
       transaction? true
       change relate_actor(:user)
@@ -88,16 +73,13 @@ defmodule Kiddo.Accounts.Profile do
     end
 
     update :update do
-      accept [:display_name, :locale, :kids]
+      accept [:display_name, :kids]
     end
   end
 
   policies do
     policy action(:read) do
       authorize_if relates_to_actor_via(:user)
-    end
-
-    policy action(:read_public) do
       authorize_if relates_to_actor_via([:sent_friend_requests, :recipient])
       authorize_if relates_to_actor_via([:friendships_as_requester, :recipient])
       authorize_if relates_to_actor_via([:friendships_as_recipient, :requester])
@@ -116,11 +98,6 @@ defmodule Kiddo.Accounts.Profile do
     uuid_primary_key :id
 
     attribute :display_name, :string do
-      allow_nil? false
-      public? true
-    end
-
-    attribute :locale, :string do
       allow_nil? false
       public? true
     end

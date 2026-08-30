@@ -130,10 +130,7 @@ defmodule Kiddo.Places.ActivityEventTest do
         generate(activity_event(activity_id: user_a_activity.id, author_id: user_a.id))
 
       assert {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Query.NotFound{}]}} =
-               Ash.get(ActivityEvent, user_a_event.id,
-                 actor: user_b,
-                 domain: Kiddo.Accounts
-               )
+               Ash.get(ActivityEvent, user_a_event.id, actor: user_b)
     end
   end
 end

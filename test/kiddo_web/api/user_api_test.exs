@@ -4,14 +4,11 @@ defmodule KiddoWeb.Api.UserApiTest do
   import AshJsonApi.Test
   import Kiddo.Generator
 
-  alias Kiddo.Accounts.{Profile, User}
-  alias Kiddo.Social.FriendCode
-
   @router KiddoWeb.AshJsonApiRouter
 
   describe "GET /users/me" do
     test "returns the authenticated user and a null profile when no profile exists" do
-      user = create_user()
+      user = generate(user(locale: "en"))
       user_id = user.id
 
       Kiddo.Accounts
@@ -27,8 +24,8 @@ defmodule KiddoWeb.Api.UserApiTest do
     end
 
     test "returns the authenticated user's profile by default" do
-      user = create_user()
-      profile = create_profile(user, %{display_name: "Batman", locale: "en", kids: []})
+      user = generate(user())
+      profile = generate(profile(user, display_name: "Batman", kids: []))
       profile_id = profile.id
 
       Kiddo.Accounts
@@ -41,9 +38,9 @@ defmodule KiddoWeb.Api.UserApiTest do
     end
 
     test "returns the authenticated user's friend code by default" do
-      user = create_user()
-      create_profile(user, %{display_name: "Batman", locale: "en", kids: []})
-      friend_code = Ash.get!(FriendCode, %{owner_id: user.id}, authorize?: false)
+      user = generate(user())
+      generate(profile(user, display_name: "Batman", kids: []))
+      friend_code = generate(friend_code(user, code: "FOOBAR"))
       friend_code_id = friend_code.id
 
       Kiddo.Accounts
@@ -55,26 +52,6 @@ defmodule KiddoWeb.Api.UserApiTest do
       })
     end
 
-    test "includes locale for the authenticated user's profile" do
-      user = create_user()
-      profile = create_profile(user, %{display_name: "Batman", locale: "de", kids: []})
-      profile_id = profile.id
-
-      Kiddo.Accounts
-      |> get("/users/me?include=profile", status: 200, actor: user, router: @router)
-      |> assert_has_matching_include(fn
-        %{
-          "id" => ^profile_id,
-          "type" => "profile",
-          "attributes" => %{"locale" => "de"}
-        } ->
-          true
-
-        _ ->
-          false
-      end)
-    end
-
     test "requires authentication" do
       Kiddo.Accounts
       |> get("/users/me", status: 403, router: @router)
@@ -82,25 +59,98 @@ defmodule KiddoWeb.Api.UserApiTest do
     end
   end
 
-  defp create_user do
-    Ash.create!(User, %{},
-      action: :create,
-      domain: Kiddo.Accounts,
-      context: %{private: %{ash_authentication?: true}}
-    )
+  describe "GET /users/:id" do
+    test "cannot get another user" do
+      user = generate(user())
+      _user_profile = generate(profile(user))
+      other_user = generate(user())
+
+      Kiddo.Accounts
+      |> get(
+        "/users/#{other_user.id}",
+        status: 404,
+        actor: user,
+        router: @router
+      )
+      |> assert_has_error(%{"code" => "no_route_found"})
+    end
   end
 
-  defp create_profile(user, %{} = attrs) do
-    inviter = create_user()
-    generate(profile(inviter))
-    invite_code = generate(friend_code(inviter, code: "INV-#{String.upcase(inviter.id)}"))
+  describe "PATCH /users/me" do
+    test "updates the authenticated user" do
+      user = generate(user())
+      user_id = user.id
 
-    Ash.create!(
-      Profile,
-      Map.put(attrs, :invite_code, invite_code.code),
-      action: :create,
-      actor: user,
-      domain: Kiddo.Accounts
-    )
+      Kiddo.Accounts
+      |> patch(
+        "/users/me",
+        %{
+          "data" => %{
+            "type" => "user",
+            "id" => user.id,
+            "attributes" => %{"locale" => "de"}
+          }
+        },
+        status: 200,
+        actor: user,
+        router: @router
+      )
+      |> assert_data_matches(%{
+        "id" => ^user_id,
+        "attributes" => %{"locale" => "de"}
+      })
+    end
+
+    test "cannot update another user" do
+      user = generate(user())
+      user_id = user.id
+      _user_profile = generate(profile(user))
+      other_user = generate(user())
+
+      Kiddo.Accounts
+      |> patch(
+        "/users/me",
+        %{
+          "data" => %{
+            "type" => "user",
+            # supply another user id
+            "id" => other_user.id,
+            "attributes" => %{"locale" => "de"}
+          }
+        },
+        status: 200,
+        actor: user,
+        router: @router
+      )
+      |> assert_data_matches(%{
+        # it still updates the current user
+        "id" => ^user_id,
+        "attributes" => %{"locale" => "de"}
+      })
+    end
+  end
+
+  describe "PATCH /users/:id" do
+    test "cannot update another user" do
+      user = generate(user())
+      _user_profile = generate(profile(user))
+      other_user = generate(user())
+
+      Kiddo.Accounts
+      |> patch(
+        "/users/#{other_user.id}",
+        %{
+          "data" => %{
+            "type" => "user",
+            "id" => other_user.id,
+            "attributes" => %{"locale" => "de"}
+          }
+        },
+        status: 404,
+        actor: user,
+        router: @router
+      )
+      |> assert_has_error(%{"code" => "no_route_found"})
+    end
   end
 end

@@ -58,6 +58,31 @@ mix test
 
 To authenticate in development, you can use any phone number. It will not send a real SMS, and instead print the verification code to the server logs. See more in [docs/authentication.md](./docs/authentication.md).
 
+## Testing
+
+```sh
+mix test
+```
+
+### Errors after using dev migrations
+
+When you're using `mix ash.codegen --dev` to generate development migrations, and then later finalize your migrations with `mix ash.codegen my_migration`, it's possible that suddenly tests return an error like this:
+
+```console
+$ mix test
+Getting extensions in current project...
+Running setup for AshPostgres.DataLayer...
+** (Mix) Setup failed with the following errors:
+
+  • AshPostgres.DataLayer: ERROR 42703 (undefined_column) column "locale" of relation "profiles" does not exist
+```
+
+In this case you can just reset the test database:
+
+```sh
+MIX_ENV=test mix ecto.reset
+```
+
 ## API Docs
 
 See: http://localhost:4000/v1/swaggerui

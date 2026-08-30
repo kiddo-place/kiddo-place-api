@@ -83,7 +83,6 @@ defmodule KiddoWeb.Api.InviteCodeApiTest do
   defp create_user do
     Ash.create!(User, %{},
       action: :create,
-      domain: Kiddo.Accounts,
       context: %{private: %{ash_authentication?: true}}
     )
   end

@@ -94,7 +94,6 @@ defmodule Kiddo.Generator do
        %{
          user_id: user.id,
          display_name: "Batman",
-         locale: "en",
          kids: []
        }},
       overrides: overrides

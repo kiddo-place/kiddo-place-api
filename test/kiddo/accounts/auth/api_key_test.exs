@@ -15,7 +15,6 @@ defmodule Kiddo.Accounts.Auth.ApiKeyTest do
                ApiKey,
                %{user_id: user.id, expires_at: DateTime.add(DateTime.utc_now(), 3600, :second)},
                action: :create,
-               domain: Kiddo.Accounts,
                context: %{private: %{ash_authentication?: true}}
              )
 

@@ -115,9 +115,9 @@ defmodule KiddoWeb.Api.FriendRequestApiTest do
       |> assert_data_matches(%{"id" => ^request_id, "type" => "friend_request"})
     end
 
-    test "includes the sender's public profile" do
+    test "includes the sender's profile" do
       sender = generate(user())
-      sender_profile = generate(profile(sender, display_name: "Sender", locale: "de"))
+      sender_profile = generate(profile(sender, display_name: "Sender"))
       recipient = generate(user())
       generate(profile(recipient))
       request = generate(friend_request(sender, recipient))
@@ -137,7 +137,6 @@ defmodule KiddoWeb.Api.FriendRequestApiTest do
           "attributes" => attributes
         } ->
           attributes["display_name"] == "Sender" and
-            attributes["locale"] == nil and
             attributes["kids"] == []
 
         _ ->

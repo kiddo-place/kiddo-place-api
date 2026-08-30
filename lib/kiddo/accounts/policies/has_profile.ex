@@ -28,7 +28,7 @@ defmodule Kiddo.Accounts.Policies.HasProfile do
   end
 
   defp load_profile?(actor) do
-    case Ash.load(actor, :profile, domain: Kiddo.Accounts, authorize?: false) do
+    case Ash.load(actor, :profile, authorize?: false) do
       {:ok, loaded_actor} -> not is_nil(Map.get(loaded_actor, :profile))
       {:error, _error} -> false
     end

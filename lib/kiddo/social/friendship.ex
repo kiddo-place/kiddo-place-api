@@ -131,14 +131,12 @@ defmodule Kiddo.Social.Friendship do
     has_one :requester_profile, Kiddo.Accounts.Profile do
       source_attribute :requester_id
       destination_attribute :user_id
-      read_action :read_public
       public? true
     end
 
     has_one :recipient_profile, Kiddo.Accounts.Profile do
       source_attribute :recipient_id
       destination_attribute :user_id
-      read_action :read_public
       public? true
     end
   end

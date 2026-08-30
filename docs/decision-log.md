@@ -4,6 +4,10 @@
 
 Simply awesome developer experience for writing robust servers with lots of batteries included. Ash is great for writing backends in a declarative style.
 
+# Calling the app `Kiddo`
+
+I decided to call the Elixir app `Kiddo` and not `KiddoPlace` just to make it shorter, type less, and make lines shorter.
+
 ## JSON API
 
 GraphQL would add complexity that we don't need. There's only one app that consumes the API. While the API should stay restful, the API can be optimized for the kiddo.place app.

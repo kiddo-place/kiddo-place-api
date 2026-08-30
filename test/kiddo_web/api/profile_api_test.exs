@@ -4,15 +4,14 @@ defmodule KiddoWeb.Api.ProfileApiTest do
   import AshJsonApi.Test
   import Kiddo.Generator
 
-  alias Kiddo.Accounts.{Profile, User}
   alias Kiddo.Social.FriendRequest
 
   @router KiddoWeb.AshJsonApiRouter
 
   describe "POST /profiles" do
     test "creates the authenticated user's profile" do
-      user = create_user()
-      inviter = create_user()
+      user = generate(user())
+      inviter = generate(user())
       generate(profile(inviter))
       invite_code = generate(friend_code(inviter))
       inviter_id = inviter.id
@@ -25,7 +24,6 @@ defmodule KiddoWeb.Api.ProfileApiTest do
             "type" => "profile",
             "attributes" => %{
               "display_name" => "Batman",
-              "locale" => "en",
               "kids" => ["Robin"],
               "invite_code" => invite_code.code
             }
@@ -37,7 +35,7 @@ defmodule KiddoWeb.Api.ProfileApiTest do
       )
       |> assert_data_matches(%{
         "type" => "profile",
-        "attributes" => %{"display_name" => "Batman", "locale" => "en", "kids" => ["Robin"]}
+        "attributes" => %{"display_name" => "Batman", "kids" => ["Robin"]}
       })
 
       assert {:ok, [friend_request]} = Ash.read(FriendRequest, authorize?: false)
@@ -47,7 +45,7 @@ defmodule KiddoWeb.Api.ProfileApiTest do
     end
 
     test "requires an invite code" do
-      user = create_user()
+      user = generate(user())
 
       Kiddo.Accounts
       |> post(
@@ -57,7 +55,6 @@ defmodule KiddoWeb.Api.ProfileApiTest do
             "type" => "profile",
             "attributes" => %{
               "display_name" => "Batman",
-              "locale" => "en",
               "kids" => []
             }
           }
@@ -70,7 +67,7 @@ defmodule KiddoWeb.Api.ProfileApiTest do
     end
 
     test "allows the static invite code" do
-      user = create_user()
+      user = generate(user())
 
       Kiddo.Accounts
       |> post(
@@ -80,7 +77,6 @@ defmodule KiddoWeb.Api.ProfileApiTest do
             "type" => "profile",
             "attributes" => %{
               "display_name" => "Batman",
-              "locale" => "en",
               "kids" => [],
               "invite_code" => "HEYKIDDO"
             }
@@ -94,7 +90,7 @@ defmodule KiddoWeb.Api.ProfileApiTest do
     end
 
     test "limits profile creation attempts per actor" do
-      user = create_user()
+      user = generate(user())
 
       responses =
         for _attempt <- 1..11 do
@@ -106,7 +102,6 @@ defmodule KiddoWeb.Api.ProfileApiTest do
                 "type" => "profile",
                 "attributes" => %{
                   "display_name" => "Batman",
-                  "locale" => "en",
                   "kids" => [],
                   "invite_code" => "HEYKIDDO"
                 }
@@ -124,8 +119,8 @@ defmodule KiddoWeb.Api.ProfileApiTest do
 
   describe "PATCH /profiles/:id" do
     test "updates the authenticated user's profile" do
-      user = create_user()
-      profile = create_profile(user)
+      user = generate(user())
+      profile = generate(profile(user))
       profile_id = profile.id
 
       Kiddo.Accounts
@@ -149,50 +144,28 @@ defmodule KiddoWeb.Api.ProfileApiTest do
     end
 
     test "does not update another user's profile" do
-      user = create_user()
-      _user_profile = create_profile(user)
-      other_user = create_user()
-      profile = create_profile(other_user)
+      user = generate(user())
+      _user_profile = generate(profile(user))
+      other_user = generate(user())
+      other_profile = generate(profile(other_user))
 
       Kiddo.Accounts
       |> patch(
-        "/profiles/#{profile.id}",
+        "/profiles/#{other_profile.id}",
         %{
           "data" => %{
             "type" => "profile",
-            "id" => profile.id,
+            "id" => other_profile.id,
             "attributes" => %{"display_name" => "Not Batman"}
           }
         },
-        status: 404,
+        status: 403,
         actor: user,
         router: @router
       )
       |> assert_has_error(%{
-        "code" => "not_found"
+        "code" => "forbidden"
       })
     end
-  end
-
-  defp create_user do
-    Ash.create!(User, %{},
-      action: :create,
-      domain: Kiddo.Accounts,
-      context: %{private: %{ash_authentication?: true}}
-    )
-  end
-
-  defp create_profile(user) do
-    inviter = create_user()
-    generate(profile(inviter))
-    invite_code = generate(friend_code(inviter, code: "INV-#{String.upcase(inviter.id)}"))
-
-    Ash.create!(
-      Profile,
-      %{display_name: "Batman", locale: "en", kids: [], invite_code: invite_code.code},
-      action: :create,
-      actor: user,
-      domain: Kiddo.Accounts
-    )
   end
 end

@@ -230,7 +230,6 @@ defmodule Kiddo.Social.FriendRequest do
     has_one :sender_profile, Kiddo.Accounts.Profile do
       source_attribute :sender_id
       destination_attribute :user_id
-      read_action :read_public
       public? true
     end
   end

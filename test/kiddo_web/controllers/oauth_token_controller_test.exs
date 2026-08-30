@@ -167,7 +167,6 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
       assert response(conn, 200) == ""
 
       assert AshAuthentication.TokenResource.token_revoked?(AccessToken, access_token,
-               domain: Kiddo.Accounts,
                context: %{private: %{ash_authentication?: true}}
              )
     end
@@ -262,14 +261,12 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
       |> Ash.Query.filter(expr(token_hash == ^token_hash))
 
     Ash.read(query,
-      domain: Kiddo.Accounts,
       context: %{private: %{kiddo_refresh_tokens?: true}}
     )
   end
 
   defp access_token_revoked?(access_token) do
     AshAuthentication.TokenResource.token_revoked?(AccessToken, access_token,
-      domain: Kiddo.Accounts,
       context: %{private: %{ash_authentication?: true}}
     )
   end
