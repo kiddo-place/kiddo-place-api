@@ -6,6 +6,341 @@ defmodule KiddoWeb.Api.ActivityApiTest do
 
   @router KiddoWeb.AshJsonApiRouter
 
+  describe "GET /activities" do
+    test "returns activities for the authenticated user" do
+      user = generate(user())
+      generate(profile(user))
+
+      active_activity =
+        generate(
+          activity(user,
+            note: "Bringt Eis mit!!1",
+            status: :active,
+            created_at: ~U[2026-08-30 12:01:00.00Z]
+          )
+        )
+
+      active_activity_id = active_activity.id
+
+      ended_activity =
+        generate(
+          activity(user,
+            note: "Lasset geschmolzenes Glück herbeibringen!",
+            status: :ended,
+            created_at: ~U[2026-08-29 16:00:00.00Z]
+          )
+        )
+
+      ended_activity_id = ended_activity.id
+
+      Kiddo.Social
+      |> get("/activities", status: 200, actor: user, router: @router)
+      |> assert_data_matches([
+        %{
+          "id" => ^active_activity_id,
+          "type" => "activity",
+          "attributes" => %{
+            "note" => "Bringt Eis mit!!1",
+            "status" => "active"
+          }
+        },
+        %{
+          "id" => ^ended_activity_id,
+          "type" => "activity",
+          "attributes" => %{
+            "note" => "Lasset geschmolzenes Glück herbeibringen!",
+            "status" => "ended"
+          }
+        }
+      ])
+    end
+
+    test "returns activities of friends" do
+      user = generate(user())
+      generate(profile(user))
+      friend_a = generate(user())
+      generate(profile(friend_a))
+      friend_b = generate(user())
+      generate(profile(friend_b))
+
+      generate(friendship(user, friend_a))
+      generate(friendship(friend_b, user))
+
+      my_activity =
+        generate(
+          activity(user,
+            note: "Bringt Eis mit!!1",
+            created_at: ~U[2026-08-30 12:01:00.00Z]
+          )
+        )
+
+      my_activity_id = my_activity.id
+
+      friend_a_activity =
+        generate(
+          activity(friend_a,
+            note: "Lasset geschmolzenes Glück herbeibringen!",
+            status: :ended,
+            created_at: ~U[2026-08-29 16:00:00.00Z]
+          )
+        )
+
+      friend_a_activity_id = friend_a_activity.id
+
+      friend_b_activity =
+        generate(
+          activity(friend_b,
+            note: "Dawg gimme some creamy deliciousness",
+            status: :ended,
+            created_at: ~U[2026-08-28 14:00:00.00Z]
+          )
+        )
+
+      friend_b_activity_id = friend_b_activity.id
+
+      Kiddo.Social
+      |> get("/activities", status: 200, actor: user, router: @router)
+      |> assert_data_matches([
+        %{
+          "id" => ^my_activity_id,
+          "type" => "activity",
+          "attributes" => %{
+            "note" => "Bringt Eis mit!!1",
+            "status" => "active"
+          }
+        },
+        %{
+          "id" => ^friend_a_activity_id,
+          "type" => "activity",
+          "attributes" => %{
+            "note" => "Lasset geschmolzenes Glück herbeibringen!",
+            "status" => "ended"
+          }
+        },
+        %{
+          "id" => ^friend_b_activity_id,
+          "type" => "activity",
+          "attributes" => %{
+            "note" => "Dawg gimme some creamy deliciousness",
+            "status" => "ended"
+          }
+        }
+      ])
+    end
+
+    test "doesn't return stranger's activities" do
+      user = generate(user())
+      generate(profile(user))
+      stranger = generate(user())
+      generate(profile(stranger))
+
+      my_activity =
+        generate(
+          activity(user,
+            note: "Bringt Eis mit!!1",
+            created_at: ~U[2026-08-30 12:01:00.00Z]
+          )
+        )
+
+      my_activity_id = my_activity.id
+
+      _stranger_activity =
+        generate(
+          activity(stranger,
+            note: "Lasset geschmolzenes Glück herbeibringen!",
+            status: :ended,
+            created_at: ~U[2026-08-29 16:00:00.00Z]
+          )
+        )
+
+      response =
+        Kiddo.Social
+        |> get("/activities", status: 200, actor: user, router: @router)
+        |> assert_data_matches([
+          %{
+            "id" => ^my_activity_id,
+            "type" => "activity",
+            "attributes" => %{
+              "note" => "Bringt Eis mit!!1",
+              "status" => "active"
+            }
+          }
+        ])
+
+      assert length(response.resp_body["data"]) == 1
+    end
+
+    test "requires a profile" do
+      user = generate(user())
+      friend = generate(user())
+      generate(profile(friend))
+      generate(friendship(user, friend))
+
+      generate(
+        activity(friend,
+          note: "Lasset geschmolzenes Glück herbeibringen!",
+          status: :ended,
+          created_at: ~U[2026-08-29 16:00:00.00Z]
+        )
+      )
+
+      # user can still make a request but it won't return any activities
+      response =
+        Kiddo.Social
+        |> get(
+          "/activities",
+          status: 200,
+          actor: user,
+          router: @router
+        )
+        |> assert_data_matches([])
+
+      assert length(response.resp_body["data"]) == 0
+    end
+  end
+
+  describe "GET /activities?filter[status]=:status" do
+    setup do
+      user = generate(user())
+      generate(profile(user))
+      friend_a = generate(user())
+      generate(profile(friend_a))
+      friend_b = generate(user())
+      generate(profile(friend_b))
+
+      generate(friendship(user, friend_a))
+      generate(friendship(friend_b, user))
+
+      generate(
+        activity(user,
+          note: "Bringt Eis mit!!1",
+          status: :active,
+          created_at: ~U[2026-08-30 12:01:00.00Z]
+        )
+      )
+
+      generate(
+        activity(friend_a,
+          note: "Lasset geschmolzenes Glück herbeibringen!",
+          status: :active,
+          created_at: ~U[2026-08-29 16:00:00.00Z]
+        )
+      )
+
+      generate(
+        activity(friend_b,
+          note: "Dawg gimme some creamy deliciousness",
+          status: :ended,
+          created_at: ~U[2026-08-28 14:00:00.00Z]
+        )
+      )
+
+      %{user: user}
+    end
+
+    test "filters by active status", %{user: user} do
+      response =
+        Kiddo.Social
+        |> get("/activities?filter[status]=active", status: 200, actor: user, router: @router)
+        |> assert_data_matches([
+          %{
+            "type" => "activity",
+            "attributes" => %{
+              "note" => "Bringt Eis mit!!1",
+              "status" => "active"
+            }
+          },
+          %{
+            "type" => "activity",
+            "attributes" => %{
+              "note" => "Lasset geschmolzenes Glück herbeibringen!",
+              "status" => "active"
+            }
+          }
+        ])
+
+      assert length(response.resp_body["data"]) == 2
+    end
+
+    test "filters by ended status", %{user: user} do
+      response =
+        Kiddo.Social
+        |> get("/activities?filter[status]=ended", status: 200, actor: user, router: @router)
+        |> assert_data_matches([
+          %{
+            "type" => "activity",
+            "attributes" => %{
+              "note" => "Dawg gimme some creamy deliciousness",
+              "status" => "ended"
+            }
+          }
+        ])
+
+      assert length(response.resp_body["data"]) == 1
+    end
+  end
+
+  describe "GET /activities/:id" do
+    test "returns an activity for the authenticated user" do
+      user = generate(user())
+      generate(profile(user))
+
+      activity =
+        generate(
+          activity(user,
+            note: "Bringt Eis mit!!1",
+            status: :active,
+            created_at: ~U[2026-08-30 12:01:00.00Z]
+          )
+        )
+
+      activity_id = activity.id
+
+      Kiddo.Social
+      |> get("/activities/#{activity_id}", status: 200, actor: user, router: @router)
+      |> assert_data_matches(%{
+        "id" => ^activity_id,
+        "type" => "activity",
+        "attributes" => %{
+          "note" => "Bringt Eis mit!!1",
+          "status" => "active"
+        }
+      })
+    end
+
+    test "returns an activity of a friend" do
+      user = generate(user())
+      generate(profile(user))
+      friend = generate(user())
+      generate(profile(friend))
+      generate(friendship(user, friend))
+
+      activity = generate(activity(friend))
+      activity_id = activity.id
+
+      Kiddo.Social
+      |> get("/activities/#{activity_id}", status: 200, actor: user, router: @router)
+      |> assert_data_matches(%{
+        "id" => ^activity_id,
+        "type" => "activity"
+      })
+    end
+
+    test "cannot get an activity of a stranger" do
+      user = generate(user())
+      generate(profile(user))
+      stranger = generate(user())
+      generate(profile(stranger))
+
+      activity = generate(activity(stranger))
+      activity_id = activity.id
+
+      Kiddo.Social
+      |> get("/activities/#{activity_id}", status: 404, actor: user, router: @router)
+      |> assert_has_error(%{"code" => "not_found"})
+    end
+  end
+
   describe "POST /activities" do
     test "creates an activity for an existing place" do
       user = generate(user())

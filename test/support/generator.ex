@@ -128,6 +128,7 @@ defmodule Kiddo.Generator do
       {Activity,
        %{
          author_id: user.id,
+         place_id: nil,
          kids: [],
          note: nil,
          status: :active,

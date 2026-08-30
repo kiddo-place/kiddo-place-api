@@ -164,7 +164,7 @@ defmodule Kiddo.Places.ActivityTest do
       assert {:ok, []} = Ash.read(Activity, actor: user_b)
     end
 
-    test "cannot read another user's activity" do
+    test "cannot read any user's activity" do
       user_a = generate(user())
       _profile = generate(profile(user_a))
       user_b = generate(user())
@@ -174,6 +174,19 @@ defmodule Kiddo.Places.ActivityTest do
 
       assert {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Query.NotFound{}]}} =
                Ash.get(Activity, user_a_activity.id, actor: user_b)
+    end
+
+    test "returns a friend's activity" do
+      user_a = generate(user())
+      _profile = generate(profile(user_a))
+      user_b = generate(user())
+      _profile_b = generate(profile(user_b))
+      place = generate(place())
+      user_a_activity = generate(activity(user_a, place_id: place.id))
+      _friendship = generate(friendship(user_a, user_b))
+
+      assert {:ok, [activity]} = Ash.read(Activity, actor: user_b)
+      assert activity.id == user_a_activity.id
     end
   end
 
@@ -208,6 +221,22 @@ defmodule Kiddo.Places.ActivityTest do
                  actor: user_b
                )
     end
+
+    test "cannot update a friend's activity" do
+      user_a = generate(user())
+      user_b = generate(user())
+      _profile_a = generate(profile(user_a))
+      _profile_b = generate(profile(user_b))
+      place = generate(place())
+      activity = generate(activity(user_a, place_id: place.id))
+      _friendship = generate(friendship(user_a, user_b))
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Ash.update(activity, %{note: "Aloha", kids: ["Lilo", "Stitch"]},
+                 action: :update,
+                 actor: user_b
+               )
+    end
   end
 
   describe "update :end" do
@@ -234,6 +263,22 @@ defmodule Kiddo.Places.ActivityTest do
       _profile_b = generate(profile(user_b))
       place = generate(place())
       activity = generate(activity(user, place_id: place.id))
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Ash.update(activity, %{},
+                 action: :end,
+                 actor: user_b
+               )
+    end
+
+    test "cannot end a friend's activity" do
+      user_a = generate(user())
+      user_b = generate(user())
+      _profile_a = generate(profile(user_a))
+      _profile_b = generate(profile(user_b))
+      place = generate(place())
+      activity = generate(activity(user_a, place_id: place.id))
+      _friendship = generate(friendship(user_a, user_b))
 
       assert {:error, %Ash.Error.Forbidden{}} =
                Ash.update(activity, %{},

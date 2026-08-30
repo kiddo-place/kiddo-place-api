@@ -31,6 +31,8 @@ defmodule Kiddo.Social do
       end
 
       base_route "/activities", Kiddo.Social.Activity do
+        index :read
+        get :read
         post :create
       end
 
