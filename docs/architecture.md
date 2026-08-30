@@ -43,8 +43,10 @@ Planned Data Model, might change in the future:
     - a post of a user saying "I'm at this place with my kids"
   - Resource: ActivityStatus
     - a status update to an activity, e.g. the activity ended
-  - Resource: FeedItem
-    - the activities (and maybe future other resources) listed in a user's feed
+  - Resource: Post
+    - an envelope for an Activity, responsible to fanning out an activity to all user's feeds. Also allows us to have different post types in the future.
+  - Resource: FeedEntry
+    - the activities (and maybe future other resources) listed in a user's feed, with Post as the envelope resource
 
 - Domain: Notifications
   - Resource: Notification
