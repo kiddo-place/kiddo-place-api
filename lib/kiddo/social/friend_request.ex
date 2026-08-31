@@ -96,7 +96,7 @@ defmodule Kiddo.Social.FriendRequest do
       transaction? true
       argument :friend_code, :string, allow_nil?: false
 
-      change relate_actor(:sender)
+      change relate_actor(:sender, allow_nil?: true)
       change Kiddo.Social.Changes.CreateFriendRequestWithCode
 
       change {Kiddo.Events.Changes.RecordEvent,

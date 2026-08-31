@@ -49,12 +49,12 @@ Planned Data Model, might change in the future:
     - event log, used as an outbox for notifications
 
 - Domain: Notifications
-  - Resource: DeviceToken
+  - Resource: PushRegistration
     - Push Notification Registration Token (for Apple Push Notification Services or Google Cloud Messaging) used to delivery notifications to a device
   - Resource: Notification
     - a notification (e.g. push notification) that should be delivered to a user
   - Resource: NotificationDelivery
-    - the actual delivery (attempt) to deliver a notification to all user's device tokens
+    - the actual delivery (attempt) to deliver a notification to all user's push registration tokens
 
 - Domain: App
   - Resource: RemoteConfig

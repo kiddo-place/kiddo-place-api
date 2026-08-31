@@ -36,7 +36,7 @@ defmodule Kiddo.Social.ActivityEvent do
       argument :activity_id, :uuid, allow_nil?: false
 
       change manage_relationship(:activity_id, :activity, type: :append_and_remove)
-      change relate_actor(:author)
+      change relate_actor(:author, allow_nil?: true)
 
       change after_action(fn _changeset, event, context ->
                case event.kind do

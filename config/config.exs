@@ -95,7 +95,7 @@ config :spark,
 config :kiddo,
   ecto_repos: [Kiddo.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Kiddo.Accounts, Kiddo.Places, Kiddo.Social, Kiddo.Events]
+  ash_domains: [Kiddo.Accounts, Kiddo.Places, Kiddo.Social, Kiddo.Events, Kiddo.Notifications]
 
 # Configure the endpoint
 config :kiddo, KiddoWeb.Endpoint,

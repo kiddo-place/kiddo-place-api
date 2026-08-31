@@ -143,7 +143,8 @@ defmodule Kiddo.Repo.Migrations.AddMissingIndexesCascades do
                type: :uuid,
                prefix: "public",
                on_delete: :delete_all
-             ), null: false
+             ),
+             null: false
     end
 
     create index(:user_identities, [:user_id])
@@ -161,7 +162,8 @@ defmodule Kiddo.Repo.Migrations.AddMissingIndexesCascades do
                name: "user_identities_user_id_fkey",
                type: :uuid,
                prefix: "public"
-             ), null: true
+             ),
+             null: true
     end
 
     drop constraint(:sessions, "sessions_user_id_fkey")

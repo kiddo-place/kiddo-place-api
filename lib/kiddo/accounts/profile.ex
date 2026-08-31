@@ -39,7 +39,7 @@ defmodule Kiddo.Accounts.Profile do
       accept [:display_name, :kids]
       argument :invite_code, :string, allow_nil?: false
       transaction? true
-      change relate_actor(:user)
+      change relate_actor(:user, allow_nil?: true)
 
       change after_action(fn _changeset, profile, context ->
                case Ash.create(

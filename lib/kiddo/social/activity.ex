@@ -50,7 +50,7 @@ defmodule Kiddo.Social.Activity do
       argument :place_id, :uuid, allow_nil?: true
       argument :new_place, :map, allow_nil?: true
       validate present([:place_id, :new_place], exactly: 1)
-      change relate_actor(:author)
+      change relate_actor(:author, allow_nil?: true)
       change Kiddo.Social.Changes.StorePlaceSnapshot
 
       change {Kiddo.Events.Changes.RecordEvent,

@@ -156,21 +156,26 @@ defmodule Kiddo.Places.ActivityTest do
                  action: :create,
                  actor: user
                )
+
       activity_id = activity.id
 
-      assert {:ok, [%Event{
-        type: "activity.created",
-        aggregate_id: ^activity_id,
-        dedupe_key: "activity.created:" <> ^activity_id,
-        actor_id: ^user_id,
-        payload: %{
-          "author_id" => ^user_id,
-          "place_id" => ^place_id,
-          "activity_id" => ^activity_id,
-          "note" => "Hi",
-          "kids" => ["Charlie"]
-        } = payload,
-      }]} = Ash.read(Event)
+      assert {:ok,
+              [
+                %Event{
+                  type: "activity.created",
+                  aggregate_id: ^activity_id,
+                  dedupe_key: "activity.created:" <> ^activity_id,
+                  actor_id: ^user_id,
+                  payload:
+                    %{
+                      "author_id" => ^user_id,
+                      "place_id" => ^place_id,
+                      "activity_id" => ^activity_id,
+                      "note" => "Hi",
+                      "kids" => ["Charlie"]
+                    } = payload
+                }
+              ]} = Ash.read(Event)
 
       assert payload["place_snapshot"] == Jason.decode!(Jason.encode!(activity.place_snapshot))
     end

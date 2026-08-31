@@ -4,6 +4,7 @@ defmodule Kiddo.Generator do
   alias Kiddo.Accounts.{Profile, User}
   alias Kiddo.Places.Place
   alias Kiddo.Social.{Activity, ActivityEvent, FriendCode, FriendRequest, Friendship}
+  alias Kiddo.Notifications.{PushRegistration}
 
   alias Kiddo.Accounts.Auth.{
     AccessToken,
@@ -18,7 +19,10 @@ defmodule Kiddo.Generator do
 
   def user(overrides \\ []) do
     seed_generator(
-      {User, %{}},
+      {User,
+       %{
+         locale: nil
+       }},
       overrides: overrides
     )
   end
@@ -37,7 +41,12 @@ defmodule Kiddo.Generator do
 
   def session(user, overrides \\ []) do
     seed_generator(
-      {Session, %{user_id: user.id}},
+      {Session,
+       %{
+         user_id: user.id,
+         status: :active,
+         revoked_at: nil
+       }},
       overrides: overrides
     )
   end
@@ -49,7 +58,9 @@ defmodule Kiddo.Generator do
          token_hash: :crypto.hash(:sha256, token),
          user_id: user.id,
          session_id: session.id,
-         expires_at: DateTime.add(DateTime.utc_now(), 3600, :second)
+         expires_at: DateTime.add(DateTime.utc_now(), 3600, :second),
+         consumed_at: nil,
+         revoked_at: nil
        }},
       overrides: overrides
     )
@@ -66,7 +77,8 @@ defmodule Kiddo.Generator do
            DateTime.utc_now()
            |> DateTime.truncate(:second)
            |> DateTime.add(3600, :second),
-         purpose: "user"
+         purpose: "user",
+         extra_data: nil
        }},
       overrides: overrides
     )
@@ -132,6 +144,7 @@ defmodule Kiddo.Generator do
          kids: [],
          note: nil,
          status: :active,
+         endet_at: nil,
          place_snapshot: %{
            id: Ecto.UUID.generate(),
            name: "Trude-Herr-Park",
@@ -193,6 +206,21 @@ defmodule Kiddo.Generator do
        %{
          requester_id: requester.id,
          recipient_id: recipient.id
+       }},
+      overrides: overrides
+    )
+  end
+
+  def push_registration(user, overrides \\ []) do
+    seed_generator(
+      {PushRegistration,
+       %{
+         installation_id: Ecto.UUID.generate(),
+         token: Ecto.UUID.generate(),
+         status: :active,
+         user_id: user.id,
+         platform: :android,
+         last_seen_at: DateTime.add(DateTime.utc_now(), -600, :second)
        }},
       overrides: overrides
     )
