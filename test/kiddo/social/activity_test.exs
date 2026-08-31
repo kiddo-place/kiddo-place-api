@@ -5,6 +5,7 @@ defmodule Kiddo.Places.ActivityTest do
 
   alias Kiddo.Places.{PlaceSnapshot, Address}
   alias Kiddo.Social.{Activity, ActivityEvent}
+  alias Kiddo.Events.Event
 
   describe "create :create" do
     test "creates an activity with an existing place" do
@@ -139,6 +140,39 @@ defmodule Kiddo.Places.ActivityTest do
                  action: :create,
                  actor: user
                )
+    end
+
+    test "records an activity.created event" do
+      user = generate(user())
+      generate(profile(user))
+      place = generate(place())
+      user_id = user.id
+      place_id = place.id
+
+      assert {:ok, activity} =
+               Ash.create(
+                 Activity,
+                 %{place_id: place.id, note: "Hi", kids: ["Charlie"]},
+                 action: :create,
+                 actor: user
+               )
+      activity_id = activity.id
+
+      assert {:ok, [%Event{
+        type: "activity.created",
+        aggregate_id: ^activity_id,
+        dedupe_key: "activity.created:" <> ^activity_id,
+        actor_id: ^user_id,
+        payload: %{
+          "author_id" => ^user_id,
+          "place_id" => ^place_id,
+          "activity_id" => ^activity_id,
+          "note" => "Hi",
+          "kids" => ["Charlie"]
+        } = payload,
+      }]} = Ash.read(Event)
+
+      assert payload["place_snapshot"] == Jason.decode!(Jason.encode!(activity.place_snapshot))
     end
   end
 

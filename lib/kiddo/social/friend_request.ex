@@ -57,6 +57,23 @@ defmodule Kiddo.Social.FriendRequest do
     includes [:sender_profile]
   end
 
+  def created_event_dedupe_key(%__MODULE__{id: id}) do
+    "friend_request.created:#{id}"
+  end
+
+  def accepted_event_dedupe_key(%__MODULE__{id: id}) do
+    "friend_request.accepted:#{id}"
+  end
+
+  def event_payload(%__MODULE__{} = friend_request) do
+    %{
+      "friendship_id" => friend_request.friendship_id,
+      "friend_request_id" => friend_request.id,
+      "sender_id" => friend_request.sender_id,
+      "recipient_id" => friend_request.recipient_id
+    }
+  end
+
   actions do
     defaults [:read]
 
@@ -81,6 +98,11 @@ defmodule Kiddo.Social.FriendRequest do
 
       change relate_actor(:sender)
       change Kiddo.Social.Changes.CreateFriendRequestWithCode
+
+      change {Kiddo.Events.Changes.RecordEvent,
+              type: "friend_request.created",
+              dedupe_key: &__MODULE__.created_event_dedupe_key/1,
+              payload: &__MODULE__.event_payload/1}
     end
 
     update :link_friendship do
@@ -125,6 +147,11 @@ defmodule Kiddo.Social.FriendRequest do
                    {:error, error}
                end
              end)
+
+      change {Kiddo.Events.Changes.RecordEvent,
+              type: "friend_request.accepted",
+              dedupe_key: &__MODULE__.accepted_event_dedupe_key/1,
+              payload: &__MODULE__.event_payload/1}
     end
 
     update :ignore do

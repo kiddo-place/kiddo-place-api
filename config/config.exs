@@ -14,7 +14,7 @@ config :kiddo, :ash_rate_limiter, hammer: Kiddo.RateLimiter
 config :kiddo, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
-  queues: [default: 10],
+  queues: [default: 10, events: 5],
   repo: Kiddo.Repo,
   plugins: [{Oban.Plugins.Cron, []}]
 
@@ -95,7 +95,7 @@ config :spark,
 config :kiddo,
   ecto_repos: [Kiddo.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Kiddo.Accounts, Kiddo.Places, Kiddo.Social]
+  ash_domains: [Kiddo.Accounts, Kiddo.Places, Kiddo.Social, Kiddo.Events]
 
 # Configure the endpoint
 config :kiddo, KiddoWeb.Endpoint,

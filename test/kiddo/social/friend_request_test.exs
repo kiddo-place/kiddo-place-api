@@ -4,6 +4,7 @@ defmodule Kiddo.Social.FriendRequestTest do
   import Kiddo.Generator
 
   alias Kiddo.Social.{FriendRequest, Friendship}
+  alias Kiddo.Events.Event
 
   describe "create :send" do
     test "creates a pending friend request with the recipient's friend code" do
@@ -109,6 +110,42 @@ defmodule Kiddo.Social.FriendRequestTest do
       assert second_request.id != first_request.id
       assert second_request.status == :pending
     end
+
+    test "records a friend_request.created event" do
+      sender = generate(user())
+      generate(profile(sender))
+      recipient = generate(user())
+      generate(profile(recipient))
+      friend_code = generate(friend_code(recipient))
+
+      assert {:ok, request} =
+               Ash.create(
+                 FriendRequest,
+                 %{friend_code: friend_code.code},
+                 action: :send,
+                 actor: sender
+               )
+
+      request_id = request.id
+      sender_id = sender.id
+      recipient_id = recipient.id
+
+      assert {:ok,
+              [
+                %Event{
+                  type: "friend_request.created",
+                  aggregate_id: ^request_id,
+                  dedupe_key: "friend_request.created:" <> ^request_id,
+                  actor_id: ^sender_id,
+                  payload: %{
+                    "friendship_id" => nil,
+                    "friend_request_id" => ^request_id,
+                    "sender_id" => ^sender_id,
+                    "recipient_id" => ^recipient_id
+                  }
+                }
+              ]} = Ash.read(Event)
+    end
   end
 
   describe "read :read" do
@@ -165,6 +202,38 @@ defmodule Kiddo.Social.FriendRequestTest do
 
       assert {:error, %Ash.Error.Forbidden{}} =
                Ash.update(request, %{}, action: :accept, actor: sender)
+    end
+
+    test "records a friend_request.accepted event" do
+      sender = generate(user())
+      generate(profile(sender))
+      recipient = generate(user())
+      generate(profile(recipient))
+      request = generate(friend_request(sender, recipient))
+
+      assert {:ok, accepted_request} =
+               Ash.update(request, %{}, action: :accept, actor: recipient)
+
+      request_id = request.id
+      sender_id = sender.id
+      recipient_id = recipient.id
+      friendship_id = accepted_request.friendship_id
+
+      assert {:ok,
+              [
+                %Event{
+                  type: "friend_request.accepted",
+                  aggregate_id: ^request_id,
+                  dedupe_key: "friend_request.accepted:" <> ^request_id,
+                  actor_id: ^recipient_id,
+                  payload: %{
+                    "friendship_id" => ^friendship_id,
+                    "friend_request_id" => ^request_id,
+                    "sender_id" => ^sender_id,
+                    "recipient_id" => ^recipient_id
+                  }
+                }
+              ]} = Ash.read(Event)
     end
   end
 

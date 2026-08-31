@@ -5,6 +5,12 @@ defmodule Kiddo.Places.PlaceSnapshot do
   This preserves the original history.
   """
 
+  # allows the store the struct as a json map in events
+  @derive {
+    Jason.Encoder,
+    only: [:id, :name, :address, :latitude, :longitude, :source, :attribution]
+  }
+
   use Ash.Resource,
     data_layer: :embedded,
     embed_nil_values?: false

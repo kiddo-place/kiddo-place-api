@@ -44,11 +44,17 @@ Planned Data Model, might change in the future:
   - Resource: ActivityStatus
     - a status update to an activity, e.g. the activity ended
 
+- Domain: Events
+  - Resource: Event
+    - event log, used as an outbox for notifications
+
 - Domain: Notifications
+  - Resource: DeviceToken
+    - Push Notification Registration Token (for Apple Push Notification Services or Google Cloud Messaging) used to delivery notifications to a device
   - Resource: Notification
     - a notification (e.g. push notification) that should be delivered to a user
   - Resource: NotificationDelivery
-    - the actual delivery (attempt) to deliver a notification via a channel
+    - the actual delivery (attempt) to deliver a notification to all user's device tokens
 
 - Domain: App
   - Resource: RemoteConfig

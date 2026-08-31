@@ -4,6 +4,12 @@ defmodule Kiddo.Places.Address do
   # but the embedded esource has support in Ash Admin. TypedStructs in AshAdmin
   # just cause it to crash.
 
+  # allows the store the struct as a json map in events
+  @derive {
+    Jason.Encoder,
+    only: [:street, :street_number, :postal_code, :city, :region, :country]
+  }
+
   use Ash.Resource,
     data_layer: :embedded,
     embed_nil_values?: false

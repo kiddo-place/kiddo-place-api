@@ -27,6 +27,21 @@ defmodule Kiddo.Social.Activity do
     type "activity"
   end
 
+  def created_event_dedupe_key(%__MODULE__{id: id}) do
+    "activity.created:#{id}"
+  end
+
+  def event_payload(%__MODULE__{} = activity) do
+    %{
+      "activity_id" => activity.id,
+      "place_id" => activity.place_id,
+      "author_id" => activity.author_id,
+      "note" => activity.note,
+      "kids" => activity.kids,
+      "place_snapshot" => activity.place_snapshot
+    }
+  end
+
   actions do
     defaults [:read]
 
@@ -37,6 +52,11 @@ defmodule Kiddo.Social.Activity do
       validate present([:place_id, :new_place], exactly: 1)
       change relate_actor(:author)
       change Kiddo.Social.Changes.StorePlaceSnapshot
+
+      change {Kiddo.Events.Changes.RecordEvent,
+              type: "activity.created",
+              dedupe_key: &__MODULE__.created_event_dedupe_key/1,
+              payload: &__MODULE__.event_payload/1}
     end
 
     update :update do
