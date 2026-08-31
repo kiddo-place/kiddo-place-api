@@ -68,6 +68,16 @@ defmodule Kiddo.Notifications.PushRegistrationTest do
     end
   end
 
+  describe "update :invalidate" do
+    test "marks a push registration as invalid" do
+      user = generate(user())
+      push_reg = generate(push_registration(user, installation_id: "abc", token: "def"))
+
+      assert {:ok, %PushRegistration{status: :invalid}} =
+               Ash.update(push_reg, %{}, action: :invalidate)
+    end
+  end
+
   describe "read :read" do
     test "returns the push registration" do
       user = generate(user())
