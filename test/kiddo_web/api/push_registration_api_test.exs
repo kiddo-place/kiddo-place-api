@@ -19,7 +19,6 @@ defmodule KiddoWeb.Api.PushRegistrationApiTest do
             "type" => "push_registration",
             "attributes" => %{
               "installation_id" => "abc",
-              "token" => "def",
               "platform" => "android"
             }
           }
@@ -40,7 +39,7 @@ defmodule KiddoWeb.Api.PushRegistrationApiTest do
     test "upserts an existing push registration for the current user" do
       user = generate(user())
       generate(profile(user))
-      generate(push_registration(user, installation_id: "existing"))
+      generate(push_registration(user, installation_id: "existing", platform: :android))
 
       Kiddo.Notifications
       |> post(
@@ -50,8 +49,7 @@ defmodule KiddoWeb.Api.PushRegistrationApiTest do
             "type" => "push_registration",
             "attributes" => %{
               "installation_id" => "existing",
-              "token" => "xzy",
-              "platform" => "android"
+              "platform" => "ios"
             }
           }
         },
@@ -63,7 +61,7 @@ defmodule KiddoWeb.Api.PushRegistrationApiTest do
         "type" => "push_registration",
         "attributes" => %{
           "installation_id" => "existing",
-          "platform" => "android"
+          "platform" => "ios"
         }
       })
     end
@@ -77,7 +75,6 @@ defmodule KiddoWeb.Api.PushRegistrationApiTest do
             "type" => "push_registration",
             "attributes" => %{
               "installation_id" => "abc",
-              "token" => "dev",
               "platform" => "android"
             }
           }
@@ -99,7 +96,6 @@ defmodule KiddoWeb.Api.PushRegistrationApiTest do
             "type" => "push_registration",
             "attributes" => %{
               "installation_id" => "abc",
-              "token" => "dev",
               "platform" => "android"
             }
           }
@@ -125,7 +121,6 @@ defmodule KiddoWeb.Api.PushRegistrationApiTest do
             "type" => "push_registration",
             "attributes" => %{
               "installation_id" => "existing",
-              "token" => "xzy",
               "platform" => "android"
             }
           }

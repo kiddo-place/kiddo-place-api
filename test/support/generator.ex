@@ -216,7 +216,6 @@ defmodule Kiddo.Generator do
       {PushRegistration,
        %{
          installation_id: Ecto.UUID.generate(),
-         token: Ecto.UUID.generate(),
          status: :active,
          user_id: user.id,
          platform: :android,

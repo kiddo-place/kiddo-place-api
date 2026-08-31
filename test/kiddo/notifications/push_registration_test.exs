@@ -13,14 +13,13 @@ defmodule Kiddo.Notifications.PushRegistrationTest do
       assert {:ok,
               %PushRegistration{
                 installation_id: "abc",
-                token: "def",
                 platform: :android,
                 status: :active
               } =
                 push_reg} =
                Ash.create(
                  PushRegistration,
-                 %{installation_id: "abc", token: "def", platform: :android},
+                 %{installation_id: "abc", platform: :android},
                  action: :create,
                  actor: user
                )
@@ -31,22 +30,21 @@ defmodule Kiddo.Notifications.PushRegistrationTest do
       assert %DateTime{} = push_reg.updated_at
     end
 
-    test "updates an existing registration for the user" do
+    test "updates the registration with the same installation_id" do
       user = generate(user())
       generate(profile(user))
-      push_reg = generate(push_registration(user, installation_id: "abc", token: "def"))
+      push_reg = generate(push_registration(user, installation_id: "abc", platform: :android))
 
       assert {:ok,
               %PushRegistration{
                 installation_id: "abc",
-                token: "xyz",
-                platform: :android,
+                platform: :ios,
                 status: :active
               } =
                 updated_push_reg} =
                Ash.create(
                  PushRegistration,
-                 %{installation_id: "abc", token: "xyz", platform: :android},
+                 %{installation_id: "abc", platform: :ios},
                  action: :create,
                  actor: user
                )
@@ -61,7 +59,7 @@ defmodule Kiddo.Notifications.PushRegistrationTest do
       assert {:error, %Ash.Error.Forbidden{errors: [%Kiddo.Accounts.Errors.ProfileRequired{}]}} =
                Ash.create(
                  PushRegistration,
-                 %{installation_id: "abc", token: "xyz", platform: :android},
+                 %{installation_id: "abc", platform: :android},
                  action: :create,
                  actor: user
                )
@@ -71,7 +69,7 @@ defmodule Kiddo.Notifications.PushRegistrationTest do
   describe "update :invalidate" do
     test "marks a push registration as invalid" do
       user = generate(user())
-      push_reg = generate(push_registration(user, installation_id: "abc", token: "def"))
+      push_reg = generate(push_registration(user, installation_id: "abc"))
 
       assert {:ok, %PushRegistration{status: :invalid}} =
                Ash.update(push_reg, %{}, action: :invalidate)
@@ -82,7 +80,7 @@ defmodule Kiddo.Notifications.PushRegistrationTest do
     test "returns the push registration" do
       user = generate(user())
       generate(profile(user))
-      push_reg = generate(push_registration(user, installation_id: "abc", token: "def"))
+      push_reg = generate(push_registration(user, installation_id: "abc"))
       push_reg_id = push_reg.id
 
       assert {:ok, [%PushRegistration{id: ^push_reg_id}]} =

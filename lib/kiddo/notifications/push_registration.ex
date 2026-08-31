@@ -39,7 +39,7 @@ defmodule Kiddo.Notifications.PushRegistration do
       primary? true
       upsert? true
       upsert_identity :unique_installation
-      accept [:installation_id, :token, :platform]
+      accept [:installation_id, :platform]
 
       change relate_actor(:user, allow_nil?: true)
 
@@ -86,11 +86,6 @@ defmodule Kiddo.Notifications.PushRegistration do
       public? true
     end
 
-    attribute :token, :string do
-      allow_nil? false
-      public? false
-    end
-
     attribute :status, :atom do
       allow_nil? false
       default :active
@@ -121,6 +116,5 @@ defmodule Kiddo.Notifications.PushRegistration do
 
   identities do
     identity :unique_installation, [:installation_id]
-    identity :unique_token, [:token]
   end
 end
