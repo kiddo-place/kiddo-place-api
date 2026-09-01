@@ -4,7 +4,8 @@ defmodule Kiddo.Generator do
   alias Kiddo.Accounts.{Profile, User}
   alias Kiddo.Places.Place
   alias Kiddo.Social.{Activity, ActivityEvent, FriendCode, FriendRequest, Friendship}
-  alias Kiddo.Notifications.{PushRegistration}
+  alias Kiddo.Events.Event
+  alias Kiddo.Notifications.{PushRegistration, Notification, NotificationDelivery}
 
   alias Kiddo.Accounts.Auth.{
     AccessToken,
@@ -211,6 +212,24 @@ defmodule Kiddo.Generator do
     )
   end
 
+  def event(overrides \\ []) do
+    seed_generator(
+      {Event,
+       %{
+         type: "thing.tested",
+         aggregate_id: Ecto.UUID.generate(),
+         dedupe_key: Ecto.UUID.generate(),
+         actor_id: nil,
+         payload: %{},
+         status: :pending,
+         processed_at: nil,
+         failed_at: nil,
+         last_error: nil
+       }},
+      overrides: overrides
+    )
+  end
+
   def push_registration(user, overrides \\ []) do
     seed_generator(
       {PushRegistration,
@@ -220,6 +239,44 @@ defmodule Kiddo.Generator do
          user_id: user.id,
          platform: :android,
          last_seen_at: DateTime.add(DateTime.utc_now(), -600, :second)
+       }},
+      overrides: overrides
+    )
+  end
+
+  def notification(user, overrides \\ []) do
+    seed_generator(
+      {Notification,
+       %{
+         title: "Title",
+         body: "Body",
+         category: nil,
+         channel: nil,
+         payload: %{},
+         link: nil,
+         processed_at: nil,
+         failed_at: nil,
+         last_error: nil,
+         recipient_id: user.id,
+         event_id: nil,
+         dedupe_key: Ecto.UUID.generate()
+       }},
+      overrides: overrides
+    )
+  end
+
+  def notification_delivery(notification, push_registration, overrides \\ []) do
+    seed_generator(
+      {NotificationDelivery,
+       %{
+         status: :pending,
+         dedupe_key: Ecto.UUID.generate(),
+         processed_at: nil,
+         result: nil,
+         failed_at: nil,
+         last_error: nil,
+         notification_id: notification.id,
+         push_registration_id: push_registration.id
        }},
       overrides: overrides
     )

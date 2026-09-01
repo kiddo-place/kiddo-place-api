@@ -31,7 +31,8 @@ defmodule Kiddo.Repo.Migrations.AddPushRegistrations do
             type: :uuid,
             prefix: "public",
             on_delete: :delete_all
-          ), null: false
+          ),
+          null: false
     end
 
     create unique_index(:push_registrations, [:installation_id],

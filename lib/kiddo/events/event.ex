@@ -72,6 +72,11 @@ defmodule Kiddo.Events.Event do
       public? false
       accept [:type, :aggregate_id, :dedupe_key, :actor_id, :payload]
 
+      # dedupe behavior: upsert but don't update any fields
+      upsert? true
+      upsert_identity :unique_dedupe_key
+      upsert_fields []
+
       change run_oban_trigger(:process)
     end
 
@@ -79,21 +84,24 @@ defmodule Kiddo.Events.Event do
       public? false
       accept []
       require_atomic? false
+      transaction? false
 
-      # Mark as processed before action runs. If the handler
-      # fails, the transaction rolls it back and it remains pending.
-      change set_attribute(:status, :processed)
-      change set_attribute(:processed_at, &DateTime.utc_now/0)
-
-      change after_action(fn _changeset, event, context ->
-               case Kiddo.Events.EventDispatcher.dispatch(event, context) do
+      change before_action(fn changeset, context ->
+               # IMPORTANT: Because jobs can retry, the event dispatcher must be idempotent.
+               case Kiddo.Events.EventDispatcher.dispatch(changeset.data, context) do
                  :ok ->
-                   {:ok, event}
+                   changeset
 
                  {:error, error} ->
-                   {:error, error}
+                   # If we failed, reject the changeset.
+                   # It will retry and call the event dispatcher again.
+                   # *The event dispatcher must be idempotent!*
+                   Ash.Changeset.add_error(changeset, error)
                end
              end)
+
+      change set_attribute(:status, :processed)
+      change set_attribute(:processed_at, &DateTime.utc_now/0)
     end
 
     update :mark_failed do

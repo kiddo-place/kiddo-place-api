@@ -11,10 +11,12 @@ config :ash_oban, pro?: false
 
 config :kiddo, :ash_rate_limiter, hammer: Kiddo.RateLimiter
 
+config :kiddo, :fcm, enabled?: false
+
 config :kiddo, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
-  queues: [default: 10, events: 5],
+  queues: [default: 10, events: 5, notifications: 10, notification_deliveries: 10],
   repo: Kiddo.Repo,
   plugins: [{Oban.Plugins.Cron, []}]
 

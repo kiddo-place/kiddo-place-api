@@ -49,6 +49,10 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
+  config :kiddo, :fcm,
+    enabled?: System.get_env("FCM_ENABLED", "true") in ~w(true 1),
+    project_id: System.get_env("FCM_PROJECT_ID")
+
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """

@@ -135,5 +135,7 @@ defmodule Kiddo.Accounts.User do
     has_many :refresh_tokens, Kiddo.Accounts.Auth.RefreshToken
 
     has_many :sessions, Kiddo.Accounts.Auth.Session
+
+    has_many :push_registrations, Kiddo.Notifications.PushRegistration
   end
 end

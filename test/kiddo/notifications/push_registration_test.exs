@@ -87,4 +87,21 @@ defmodule Kiddo.Notifications.PushRegistrationTest do
                Ash.read(PushRegistration, actor: user)
     end
   end
+
+  describe "read :active_for_user" do
+    test "returns only active registrations for the requested user" do
+      user = generate(user())
+      other_user = generate(user())
+      active_registration = generate(push_registration(user, installation_id: "active"))
+      generate(push_registration(user, installation_id: "invalid", status: :invalid))
+      generate(push_registration(other_user, installation_id: "other"))
+
+      query = Ash.Query.for_read(PushRegistration, :active_for_user, %{user_id: user.id})
+
+      assert {:ok, [%PushRegistration{id: active_registration_id}]} =
+               Ash.read(query, authorize?: false)
+
+      assert active_registration_id == active_registration.id
+    end
+  end
 end

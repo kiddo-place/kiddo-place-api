@@ -34,6 +34,13 @@ defmodule Kiddo.Notifications.PushRegistration do
       public? false
     end
 
+    read :active_for_user do
+      public? false
+      argument :user_id, :uuid, allow_nil?: false
+
+      filter expr(user_id == ^arg(:user_id) and status == :active)
+    end
+
     create :create do
       public? true
       primary? true
