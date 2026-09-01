@@ -5,6 +5,7 @@ defmodule Kiddo.Generator do
   alias Kiddo.Places.Place
   alias Kiddo.Social.{Activity, ActivityEvent, FriendCode, FriendRequest, Friendship}
   alias Kiddo.Events.Event
+  alias Kiddo.Apps.RemoteConfig
   alias Kiddo.Notifications.{PushRegistration, Notification, NotificationDelivery}
 
   alias Kiddo.Accounts.Auth.{
@@ -278,6 +279,20 @@ defmodule Kiddo.Generator do
          notification_id: notification.id,
          push_registration_id: push_registration.id
        }},
+      overrides: overrides
+    )
+  end
+
+  def remote_config(overrides \\ []) do
+    seed_generator(
+      {
+        RemoteConfig,
+        %{
+          key: Ecto.UUID.generate(),
+          value: %{},
+          description: nil
+        }
+      },
       overrides: overrides
     )
   end
