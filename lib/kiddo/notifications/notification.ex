@@ -144,6 +144,10 @@ defmodule Kiddo.Notifications.Notification do
   end
 
   policies do
+    bypass AshOban.Checks.AshObanInteraction do
+      authorize_if always()
+    end
+
     policy action_type(:read) do
       forbid_unless Kiddo.Accounts.Policies.HasProfile
       error_message &Kiddo.Accounts.Policies.HasProfile.error_message/2

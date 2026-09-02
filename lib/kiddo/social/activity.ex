@@ -4,9 +4,12 @@ defmodule Kiddo.Social.Activity do
     domain: Kiddo.Social,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshJsonApi.Resource]
+    extensions: [AshJsonApi.Resource, AshOban]
 
   alias Kiddo.Places.PlaceSnapshot
+  alias Kiddo.Social.ActivityEvent
+
+  @end_activities_after_hours 3
 
   postgres do
     table "activities"
@@ -29,6 +32,38 @@ defmodule Kiddo.Social.Activity do
     type "activity"
   end
 
+  oban do
+    triggers do
+      trigger :process_stale do
+        action :process_stale
+
+        where expr(status == :active and created_at < ago(@end_activities_after_hours, :hour))
+
+        read_action :read_for_processing
+        worker_read_action :read_for_processing
+
+        queue :stale_activities
+        scheduler_cron "* * * * *"
+
+        max_attempts 5
+        backoff :exponential
+        timeout 30_000
+
+        worker_priority 1
+        scheduler_priority 3
+        record_limit 500
+
+        worker_module_name __MODULE__.Process.Worker
+        scheduler_module_name __MODULE__.Process.Scheduler
+        shared_context [:job]
+
+        # oban job is marked as handled after all attempts failed.
+        # we store the failure in the event resource.
+        on_error_fails_job? false
+      end
+    end
+  end
+
   def created_event_dedupe_key(%__MODULE__{id: id}) do
     "activity.created:#{id}"
   end
@@ -46,6 +81,11 @@ defmodule Kiddo.Social.Activity do
 
   actions do
     defaults [:read]
+
+    read :read_for_processing do
+      public? false
+      pagination required?: false, keyset?: true
+    end
 
     create :create do
       accept [:note, :kids]
@@ -73,12 +113,39 @@ defmodule Kiddo.Social.Activity do
       change set_attribute(:ended_at, &DateTime.utc_now/0)
     end
 
+    update :process_stale do
+      public? false
+      accept []
+      require_atomic? false
+
+      change before_action(fn changeset, context ->
+               with {:ok, _activity_event} <-
+                      Ash.create(
+                        ActivityEvent,
+                        %{
+                          activity_id: changeset.data.id,
+                          kind: :system_ended
+                        },
+                        action: :system_create,
+                        scope: context
+                      ) do
+                 changeset
+               else
+                 {:error, error} -> Ash.Changeset.add_error(changeset, error)
+               end
+             end)
+    end
+
     destroy :destroy do
       public? false
     end
   end
 
   policies do
+    bypass AshOban.Checks.AshObanInteraction do
+      authorize_if always()
+    end
+
     policy action_type(:read) do
       forbid_unless Kiddo.Accounts.Policies.HasProfile
       error_message &Kiddo.Accounts.Policies.HasProfile.error_message/2
@@ -107,8 +174,7 @@ defmodule Kiddo.Social.Activity do
       authorize_if relates_to_actor_via(:author)
     end
 
-    policy action(:destroy) do
-      # this is only for admins right now. it's not publicly exposed
+    bypass private_action?() do
       authorize_if always()
     end
   end

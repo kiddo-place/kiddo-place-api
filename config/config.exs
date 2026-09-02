@@ -16,7 +16,13 @@ config :kiddo, :fcm, enabled?: false
 config :kiddo, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
-  queues: [default: 10, events: 5, notifications: 10, notification_deliveries: 10],
+  queues: [
+    default: 10,
+    events: 5,
+    notifications: 10,
+    notification_deliveries: 10,
+    stale_activities: 5
+  ],
   repo: Kiddo.Repo,
   plugins: [{Oban.Plugins.Cron, []}]
 

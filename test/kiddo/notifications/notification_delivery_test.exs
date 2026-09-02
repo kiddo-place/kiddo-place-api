@@ -18,10 +18,16 @@ defmodule Kiddo.Notifications.NotificationDeliveryTest do
   end
 
   describe "create :create" do
-    test "triggers the process action" do
+    test "creates and delivers the notification" do
       user = generate(user())
       registration = generate(push_registration(user))
       notification = generate(notification(user))
+
+      expect(CloudMessagingMock, :send, fn sent_notification, sent_registration ->
+        assert sent_notification.id == notification.id
+        assert sent_registration.id == registration.id
+        :ok
+      end)
 
       assert {:ok, delivery} =
                Ash.create(
@@ -34,6 +40,13 @@ defmodule Kiddo.Notifications.NotificationDeliveryTest do
                )
 
       assert_would_schedule(delivery, :process)
+
+      # 2 successful, one for trigger and one fot the actual job
+      assert %{success: 2, failure: 0, discard: 0} =
+               schedule_and_run_triggers({NotificationDelivery, :process})
+
+      updated_delivery = Ash.reload!(delivery, authorize?: false)
+      assert updated_delivery.status == :processed
     end
   end
 

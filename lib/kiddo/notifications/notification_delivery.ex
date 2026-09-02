@@ -131,6 +131,10 @@ defmodule Kiddo.Notifications.NotificationDelivery do
   end
 
   policies do
+    bypass AshOban.Checks.AshObanInteraction do
+      authorize_if always()
+    end
+
     bypass private_action?() do
       authorize_if always()
     end

@@ -1,5 +1,6 @@
 defmodule Kiddo.Places.ActivityTest do
   use Kiddo.DataCase, async: true
+  use AshOban.Test, repo: Kiddo.Repo
 
   import Kiddo.Generator
 
@@ -383,6 +384,45 @@ defmodule Kiddo.Places.ActivityTest do
 
       assert {:ok, nil} =
                Ash.get(ActivityEvent, event_2.id, authorize?: false, not_found_error?: false)
+    end
+  end
+
+  describe "update :process_stale" do
+    test "creates a system_ended activity event" do
+      user = generate(user())
+      _profile = generate(profile(user))
+      place = generate(place())
+      activity = generate(activity(user, place_id: place.id, status: :active))
+      activity_id = activity.id
+
+      assert {:ok, _} = Ash.update(activity, %{}, action: :process_stale)
+
+      assert {:ok, [%ActivityEvent{activity_id: ^activity_id, kind: :system_ended}]} =
+               Ash.read(ActivityEvent, authorize?: false)
+    end
+
+    test "runs for activities that are active for too long" do
+      user = generate(user())
+      _profile = generate(profile(user))
+      place = generate(place())
+
+      activity =
+        generate(
+          activity(user,
+            place_id: place.id,
+            status: :active,
+            created_at: DateTime.add(DateTime.utc_now(), -4, :hour)
+          )
+        )
+
+      assert assert_would_schedule(activity, :process_stale)
+
+      # 2 successful, one for trigger and one fot the actual job
+      assert %{success: 2, failure: 0, discard: 0} =
+               schedule_and_run_triggers({Activity, :process_stale})
+
+      updated_activity = Ash.reload!(activity, authorize?: false)
+      assert updated_activity.status == :ended
     end
   end
 end

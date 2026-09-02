@@ -74,6 +74,55 @@ defmodule Kiddo.Places.ActivityEventTest do
     end
   end
 
+  describe "create :system_create" do
+    test "creates a system event for the activity" do
+      user = generate(user())
+      _profile = generate(profile(user))
+      place = generate(place())
+      activity = generate(activity(user, place_id: place.id))
+
+      assert {:ok, activity_event} =
+               Ash.create(
+                 ActivityEvent,
+                 %{
+                   activity_id: activity.id,
+                   kind: :system_ended
+                 },
+                 action: :system_create,
+                 actor: nil
+               )
+
+      assert activity_event.author_id == nil
+      assert activity_event.kind == :system_ended
+      assert activity_event.activity_id == activity.id
+      assert %DateTime{} = activity_event.created_at
+      assert %DateTime{} = activity_event.updated_at
+    end
+  end
+
+  describe "create :system_create with system_ended event" do
+    test "ends the related activity" do
+      user = generate(user())
+      _profile = generate(profile(user))
+      place = generate(place())
+      activity = generate(activity(user, place_id: place.id))
+
+      assert {:ok, _activity_event} =
+               Ash.create(
+                 ActivityEvent,
+                 %{
+                   activity_id: activity.id,
+                   kind: :system_ended
+                 },
+                 action: :system_create,
+                 actor: nil
+               )
+
+      assert {:ok, %Activity{status: :ended, ended_at: %DateTime{}}} =
+               Ash.get(Activity, activity.id, authorize?: false)
+    end
+  end
+
   describe "destroy :destroy" do
     test "destroys an activity event" do
       user = generate(user())

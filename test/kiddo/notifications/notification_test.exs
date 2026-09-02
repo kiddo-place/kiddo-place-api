@@ -49,7 +49,7 @@ defmodule Kiddo.Notifications.NotificationTest do
                )
     end
 
-    test "triggers the process action" do
+    test "runs the process action" do
       user = generate(user())
 
       assert {:ok, %Notification{status: :pending} = notification} =
@@ -60,6 +60,13 @@ defmodule Kiddo.Notifications.NotificationTest do
                )
 
       assert_would_schedule(notification, :process)
+
+      # 2 successful, one for trigger and one fot the actual job
+      assert %{success: 2, failure: 0, discard: 0, cancelled: 0} =
+               schedule_and_run_triggers({Notification, :process})
+
+      updated_notification = Ash.reload!(notification, authorize?: false)
+      assert updated_notification.status == :processed
     end
   end
 
