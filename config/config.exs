@@ -32,6 +32,8 @@ config :kiddo,
   verification_lifetime_seconds: 600,
   auth_providers: [google: [], apple: []]
 
+config :gettext, default_locale: "en"
+
 config :mime,
   extensions: %{"json" => "application/vnd.api+json"},
   types: %{"application/vnd.api+json" => ["json"]}

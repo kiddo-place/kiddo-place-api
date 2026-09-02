@@ -6,6 +6,8 @@ defmodule Kiddo.Accounts do
   end
 
   json_api do
+    error_handler {Kiddo.JsonApiErrorHandler, :handle_error, []}
+
     routes do
       base_route "/users", Kiddo.Accounts.User do
         get :me, route: "/me"

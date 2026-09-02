@@ -1,0 +1,172 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "can't be blank"
+msgstr "darf nicht leer sein"
+
+msgid "has already been taken"
+msgstr "ist bereits vergeben"
+
+msgid "is invalid"
+msgstr "ist ungültig"
+
+msgid "must be accepted"
+msgstr "muss akzeptiert werden"
+
+msgid "has invalid format"
+msgstr "hat ein ungültiges Format"
+
+msgid "has an invalid entry"
+msgstr "enthält einen ungültigen Eintrag"
+
+msgid "is reserved"
+msgstr "ist reserviert"
+
+msgid "does not match confirmation"
+msgstr "stimmt nicht mit der Bestätigung überein"
+
+msgid "is still associated with this entry"
+msgstr "ist noch mit diesem Eintrag verknüpft"
+
+msgid "are still associated with this entry"
+msgstr "sind noch mit diesem Eintrag verknüpft"
+
+msgid "should have %{count} item(s)"
+msgid_plural "should have %{count} item(s)"
+msgstr[0] "sollte %{count} Element haben"
+msgstr[1] "sollte %{count} Elemente haben"
+
+msgid "should be %{count} character(s)"
+msgid_plural "should be %{count} character(s)"
+msgstr[0] "sollte %{count} Zeichen lang sein"
+msgstr[1] "sollte %{count} Zeichen lang sein"
+
+msgid "should be %{count} byte(s)"
+msgid_plural "should be %{count} byte(s)"
+msgstr[0] "sollte %{count} Byte umfassen"
+msgstr[1] "sollte %{count} Bytes umfassen"
+
+msgid "should have at least %{count} item(s)"
+msgid_plural "should have at least %{count} item(s)"
+msgstr[0] "sollte mindestens %{count} Element haben"
+msgstr[1] "sollte mindestens %{count} Elemente haben"
+
+msgid "should be at least %{count} character(s)"
+msgid_plural "should be at least %{count} character(s)"
+msgstr[0] "sollte mindestens %{count} Zeichen lang sein"
+msgstr[1] "sollte mindestens %{count} Zeichen lang sein"
+
+msgid "should be at least %{count} byte(s)"
+msgid_plural "should be at least %{count} byte(s)"
+msgstr[0] "sollte mindestens %{count} Byte umfassen"
+msgstr[1] "sollte mindestens %{count} Bytes umfassen"
+
+msgid "should have at most %{count} item(s)"
+msgid_plural "should have at most %{count} item(s)"
+msgstr[0] "sollte höchstens %{count} Element haben"
+msgstr[1] "sollte höchstens %{count} Elemente haben"
+
+msgid "should be at most %{count} character(s)"
+msgid_plural "should be at most %{count} character(s)"
+msgstr[0] "sollte höchstens %{count} Zeichen lang sein"
+msgstr[1] "sollte höchstens %{count} Zeichen lang sein"
+
+msgid "should be at most %{count} byte(s)"
+msgid_plural "should be at most %{count} byte(s)"
+msgstr[0] "sollte höchstens %{count} Byte umfassen"
+msgstr[1] "sollte höchstens %{count} Bytes umfassen"
+
+msgid "must be less than %{number}"
+msgstr "muss kleiner als %{number} sein"
+
+msgid "must be greater than %{number}"
+msgstr "muss größer als %{number} sein"
+
+msgid "must be less than or equal to %{number}"
+msgstr "muss kleiner oder gleich %{number} sein"
+
+msgid "must be greater than or equal to %{number}"
+msgstr "muss größer oder gleich %{number} sein"
+
+msgid "must be equal to %{number}"
+msgstr "muss gleich %{number} sein"
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Missing required parameter: %{param}."
+msgstr "Der erforderliche Parameter fehlt: %{param}."
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The grant type is not supported."
+msgstr "Der Grant-Typ wird nicht unterstützt."
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The grant_type parameter is required."
+msgstr "Der Parameter grant_type ist erforderlich."
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The refresh token is invalid or has been revoked."
+msgstr "Der Refresh-Token ist ungültig oder wurde widerrufen."
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The subject token is invalid or expired."
+msgstr "Das Subject-Token ist ungültig oder abgelaufen."
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The subject token type is not supported."
+msgstr "Der Subject-Token-Typ wird nicht unterstützt."
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The verification code is invalid, expired, or no longer usable."
+msgstr "Der Bestätigungscode ist ungültig, abgelaufen oder nicht mehr verwendbar."
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Unable to issue an access token."
+msgstr "Ein Zugriffstoken konnte nicht ausgestellt werden."
+
+msgid "A profile must be created before this action can be performed."
+msgstr "Vor dieser Aktion muss ein Profil erstellt werden."
+
+msgid "The record could not be updated because it is stale."
+msgstr "Der Datensatz konnte nicht aktualisiert werden, weil er veraltet ist."
+
+msgid "Rate limit exceeded"
+msgstr "Zu viele Anfragen"
+
+msgid "already has an active activity"
+msgstr "hat bereits eine aktive Aktivität"
+
+msgid "sender and recipient must be different users"
+msgstr "Absender und Empfänger müssen verschiedene Benutzer sein"
+
+msgid "friend request has already been handled"
+msgstr "Die Freundschaftsanfrage wurde bereits bearbeitet"
+
+msgid "requester and recipient must be different users"
+msgstr "Anfragender und Empfänger müssen verschiedene Benutzer sein"
+
+msgid "is required"
+msgstr "ist erforderlich"
+
+msgid "could not be found"
+msgstr "wurde nicht gefunden"
+
+msgid "forbidden"
+msgstr "Zugriff verweigert"

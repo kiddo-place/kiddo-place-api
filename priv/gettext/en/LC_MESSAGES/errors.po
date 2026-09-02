@@ -110,3 +110,73 @@ msgstr ""
 
 msgid "must be equal to %{number}"
 msgstr ""
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Missing required parameter: %{param}."
+msgstr ""
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The grant type is not supported."
+msgstr ""
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The grant_type parameter is required."
+msgstr ""
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The refresh token is invalid or has been revoked."
+msgstr ""
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The subject token is invalid or expired."
+msgstr ""
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The subject token type is not supported."
+msgstr ""
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "The verification code is invalid, expired, or no longer usable."
+msgstr ""
+
+#: lib/kiddo_web/controllers/oauth_token_controller.ex
+#, elixir-autogen, elixir-format
+msgid "Unable to issue an access token."
+msgstr ""
+
+msgid "A profile must be created before this action can be performed."
+msgstr ""
+
+msgid "The record could not be updated because it is stale."
+msgstr ""
+
+msgid "Rate limit exceeded"
+msgstr ""
+
+msgid "already has an active activity"
+msgstr ""
+
+msgid "sender and recipient must be different users"
+msgstr ""
+
+msgid "friend request has already been handled"
+msgstr ""
+
+msgid "requester and recipient must be different users"
+msgstr ""
+
+msgid "is required"
+msgstr ""
+
+msgid "could not be found"
+msgstr ""
+
+msgid "forbidden"
+msgstr ""

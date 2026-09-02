@@ -27,7 +27,7 @@ defmodule KiddoWeb.CoreComponents do
 
   """
   use Phoenix.Component
-  use Gettext, backend: KiddoWeb.Gettext
+  use Gettext, backend: Kiddo.Gettext
 
   alias Phoenix.LiveView.JS
 
@@ -490,9 +490,9 @@ defmodule KiddoWeb.CoreComponents do
     # with our gettext backend as first argument. Translations are
     # available in the errors.po file (as we use the "errors" domain).
     if count = opts[:count] do
-      Gettext.dngettext(KiddoWeb.Gettext, "errors", msg, msg, count, opts)
+      Gettext.dngettext(Kiddo.Gettext, "errors", msg, msg, count, opts)
     else
-      Gettext.dgettext(KiddoWeb.Gettext, "errors", msg, opts)
+      Gettext.dgettext(Kiddo.Gettext, "errors", msg, opts)
     end
   end
 

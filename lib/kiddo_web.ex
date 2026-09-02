@@ -40,7 +40,7 @@ defmodule KiddoWeb do
     quote do
       use Phoenix.Controller, formats: [:html, :json]
 
-      use Gettext, backend: KiddoWeb.Gettext
+      use Gettext, backend: Kiddo.Gettext
 
       import Plug.Conn
 
@@ -80,7 +80,7 @@ defmodule KiddoWeb do
   defp html_helpers do
     quote do
       # Translation
-      use Gettext, backend: KiddoWeb.Gettext
+      use Gettext, backend: Kiddo.Gettext
 
       # HTML escaping functionality
       import Phoenix.HTML

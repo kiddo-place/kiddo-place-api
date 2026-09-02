@@ -6,6 +6,8 @@ defmodule Kiddo.Apps do
   end
 
   json_api do
+    error_handler {Kiddo.JsonApiErrorHandler, :handle_error, []}
+
     routes do
       base_route "/remote_config", Kiddo.Apps.RemoteConfig do
         index :read

@@ -12,7 +12,8 @@ defmodule Kiddo.MixProject do
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
       listeners: [Phoenix.CodeReloader],
-      consolidate_protocols: Mix.env() != :dev
+      consolidate_protocols: Mix.env() == :prod,
+      gettext: [write_reference_line_numbers: false]
     ]
   end
 
@@ -90,6 +91,7 @@ defmodule Kiddo.MixProject do
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 1.0"},
+      {:accept_language, "~> 0.1.0"},
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
@@ -116,7 +118,13 @@ defmodule Kiddo.MixProject do
         "esbuild kiddo --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: [
+        "compile --warnings-as-errors",
+        "deps.unlock --unused",
+        "format",
+        "test",
+        "gettext.extract --check-up-to-date"
+      ]
     ]
   end
 end

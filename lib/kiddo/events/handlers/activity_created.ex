@@ -1,4 +1,6 @@
 defmodule Kiddo.Events.Handlers.ActivityCreated do
+  use Gettext, backend: Kiddo.Gettext
+
   alias Kiddo.Events.Event
   alias Kiddo.Notifications.Notification
   alias Kiddo.Social.Friendship
@@ -39,27 +41,24 @@ defmodule Kiddo.Events.Handlers.ActivityCreated do
   defp friend_id(%Friendship{requester_id: recipient_id}, _author_id), do: recipient_id
 
   defp create_notification(event, activity_id, recipient_id, context) do
-    attributes = %{
-      title: "New activity",
-      body: "A friend shared a new activity.",
-      category: :activity_created,
-      channel: "friend_activity",
-      payload: event.payload,
-      link: "/activities/#{activity_id}",
-      dedupe_key: "#{event.dedupe_key}:#{recipient_id}",
-      recipient_id: recipient_id,
-      event_id: event.id
-    }
+    attributes =
+      Kiddo.Gettext.with_user_locale_by_id(recipient_id, fn ->
+        %{
+          title: dgettext("notifications", "New activity"),
+          body: dgettext("notifications", "A friend shared a new activity."),
+          category: :activity_created,
+          channel: "friend_activity",
+          payload: event.payload,
+          link: "/activities/#{activity_id}",
+          dedupe_key: "#{event.dedupe_key}:#{recipient_id}",
+          recipient_id: recipient_id,
+          event_id: event.id
+        }
+      end)
 
-    case Ash.create(Notification, attributes,
-           action: :create,
-           scope: context
-         ) do
-      {:ok, _notification} ->
-        {:cont, :ok}
-
-      {:error, error} ->
-        {:halt, {:error, error}}
+    case Ash.create(Notification, attributes, action: :create, scope: context) do
+      {:ok, _notification} -> {:cont, :ok}
+      {:error, error} -> {:halt, {:error, error}}
     end
   end
 end

@@ -1,0 +1,42 @@
+## This file is a PO Template file.
+##
+## "msgid"s here are often extracted from source code.
+## Add new messages manually only if they're dynamic
+## messages that can't be statically extracted.
+##
+## Run "mix gettext.extract" to bring this file up to
+## date. Leave "msgstr"s empty as changing them here has no
+## effect: edit them in PO (.po) files instead.
+#
+msgid ""
+msgstr ""
+
+#: lib/kiddo/events/handlers/activity_created.ex
+#, elixir-autogen, elixir-format
+msgid "A friend shared a new activity."
+msgstr ""
+
+#: lib/kiddo/events/handlers/friend_request_accepted.ex
+#, elixir-autogen, elixir-format
+msgid "Friend request accepted"
+msgstr ""
+
+#: lib/kiddo/events/handlers/activity_created.ex
+#, elixir-autogen, elixir-format
+msgid "New activity"
+msgstr ""
+
+#: lib/kiddo/events/handlers/friend_request_created.ex
+#, elixir-autogen, elixir-format
+msgid "New friend request"
+msgstr ""
+
+#: lib/kiddo/events/handlers/friend_request_created.ex
+#, elixir-autogen, elixir-format
+msgid "You have a new friend request."
+msgstr ""
+
+#: lib/kiddo/events/handlers/friend_request_accepted.ex
+#, elixir-autogen, elixir-format
+msgid "Your friend request was accepted."
+msgstr ""

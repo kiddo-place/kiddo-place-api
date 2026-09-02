@@ -6,6 +6,8 @@ defmodule Kiddo.Social do
   end
 
   json_api do
+    error_handler {Kiddo.JsonApiErrorHandler, :handle_error, []}
+
     routes do
       base_route "/invite_codes", Kiddo.Social.FriendCode do
         route :post, "/validate", :validate

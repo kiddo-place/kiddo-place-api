@@ -15,20 +15,27 @@ defmodule KiddoWeb.OAuthTokenController do
       token_response(conn, token_pair)
     else
       {:error, {:missing_param, param}} ->
-        oauth_error(conn, "invalid_request", "Missing required parameter: #{param}.")
+        oauth_error(
+          conn,
+          "invalid_request",
+          dgettext("errors", "Missing required parameter: %{param}.", param: param)
+        )
 
       {:error, _reason} ->
         oauth_error(
           conn,
           "invalid_grant",
-          "The verification code is invalid, expired, or no longer usable."
+          dgettext(
+            "errors",
+            "The verification code is invalid, expired, or no longer usable."
+          )
         )
 
       :error ->
         oauth_error(
           conn,
           "server_error",
-          "Unable to issue an access token.",
+          dgettext("errors", "Unable to issue an access token."),
           :internal_server_error
         )
     end
@@ -42,19 +49,31 @@ defmodule KiddoWeb.OAuthTokenController do
       token_response(conn, token_pair)
     else
       {:error, {:missing_param, param}} ->
-        oauth_error(conn, "invalid_request", "Missing required parameter: #{param}.")
+        oauth_error(
+          conn,
+          "invalid_request",
+          dgettext("errors", "Missing required parameter: %{param}.", param: param)
+        )
 
       {:error, :unsupported_subject_token_type} ->
-        oauth_error(conn, "invalid_request", "The subject token type is not supported.")
+        oauth_error(
+          conn,
+          "invalid_request",
+          dgettext("errors", "The subject token type is not supported.")
+        )
 
       {:error, _reason} ->
-        oauth_error(conn, "invalid_grant", "The subject token is invalid or expired.")
+        oauth_error(
+          conn,
+          "invalid_grant",
+          dgettext("errors", "The subject token is invalid or expired.")
+        )
 
       :error ->
         oauth_error(
           conn,
           "server_error",
-          "Unable to issue an access token.",
+          dgettext("errors", "Unable to issue an access token."),
           :internal_server_error
         )
     end
@@ -66,19 +85,35 @@ defmodule KiddoWeb.OAuthTokenController do
       token_response(conn, token_pair)
     else
       {:error, {:missing_param, param}} ->
-        oauth_error(conn, "invalid_request", "Missing required parameter: #{param}.")
+        oauth_error(
+          conn,
+          "invalid_request",
+          dgettext("errors", "Missing required parameter: %{param}.", param: param)
+        )
 
       {:error, _reason} ->
-        oauth_error(conn, "invalid_grant", "The refresh token is invalid or has been revoked.")
+        oauth_error(
+          conn,
+          "invalid_grant",
+          dgettext("errors", "The refresh token is invalid or has been revoked.")
+        )
     end
   end
 
   def create(conn, %{"grant_type" => _grant_type}) do
-    oauth_error(conn, "unsupported_grant_type", "The grant type is not supported.")
+    oauth_error(
+      conn,
+      "unsupported_grant_type",
+      dgettext("errors", "The grant type is not supported.")
+    )
   end
 
   def create(conn, _params) do
-    oauth_error(conn, "invalid_request", "The grant_type parameter is required.")
+    oauth_error(
+      conn,
+      "invalid_request",
+      dgettext("errors", "The grant_type parameter is required.")
+    )
   end
 
   def revoke(conn, params) do
@@ -92,7 +127,11 @@ defmodule KiddoWeb.OAuthTokenController do
       |> send_resp(200, "")
     else
       {:error, {:missing_param, param}} ->
-        oauth_error(conn, "invalid_request", "Missing required parameter: #{param}.")
+        oauth_error(
+          conn,
+          "invalid_request",
+          dgettext("errors", "Missing required parameter: %{param}.", param: param)
+        )
     end
   end
 

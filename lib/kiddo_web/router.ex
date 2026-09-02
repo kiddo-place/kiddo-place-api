@@ -18,6 +18,7 @@ defmodule KiddoWeb.Router do
 
     plug :load_from_bearer
     plug :set_actor, :user
+    plug KiddoWeb.Plugs.Locale
   end
 
   scope "/v1" do
