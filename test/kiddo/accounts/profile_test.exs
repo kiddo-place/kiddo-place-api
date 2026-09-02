@@ -4,7 +4,7 @@ defmodule Kiddo.Accounts.ProfileTest do
   import Kiddo.Generator
 
   alias Kiddo.Accounts.Profile
-  alias Kiddo.Social.{FriendCode, FriendRequest}
+  alias Kiddo.Social.{FriendCode, FriendRequest, Referral}
 
   describe "create :create" do
     setup do
@@ -71,6 +71,25 @@ defmodule Kiddo.Accounts.ProfileTest do
       assert friend_request.status == :pending
     end
 
+    test "creates a referral resource to store the invitation", %{
+      invite_code: invite_code,
+      inviter: inviter
+    } do
+      user = generate(user())
+
+      assert {:ok, _profile} =
+               Ash.create(
+                 Profile,
+                 %{display_name: "Batman", kids: [], invite_code: invite_code},
+                 action: :create,
+                 actor: user
+               )
+
+      assert {:ok, [referral]} = Ash.read(Referral, authorize?: false)
+      assert referral.user_id == user.id
+      assert referral.inviter_id == inviter.id
+    end
+
     test "allows the static invite code without sending a friend request" do
       user = generate(user())
 
@@ -83,6 +102,7 @@ defmodule Kiddo.Accounts.ProfileTest do
                )
 
       assert {:ok, []} = Ash.read(FriendRequest, authorize?: false)
+      assert {:ok, []} = Ash.read(Referral, authorize?: false)
     end
 
     test "can only create one profile", %{invite_code: invite_code} do

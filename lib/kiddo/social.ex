@@ -45,9 +45,10 @@ defmodule Kiddo.Social do
   end
 
   resources do
-    resource Kiddo.Social.FriendCode
+    resource Kiddo.Social.Referral
     resource Kiddo.Social.Friendship
     resource Kiddo.Social.FriendRequest
+    resource Kiddo.Social.FriendCode
     resource Kiddo.Social.Activity
     resource Kiddo.Social.ActivityEvent
   end

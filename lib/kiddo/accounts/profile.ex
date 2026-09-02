@@ -6,7 +6,7 @@ defmodule Kiddo.Accounts.Profile do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshJsonApi.Resource, AshRateLimiter]
 
-  alias Kiddo.Social.{FriendCode, FriendRequest}
+  alias Kiddo.Social.{FriendCode, FriendRequest, Referral}
 
   postgres do
     table "profiles"
@@ -62,15 +62,24 @@ defmodule Kiddo.Accounts.Profile do
                if FriendCode.static_invite_code?(invite_code) do
                  {:ok, profile}
                else
-                 Ash.create(
-                   FriendRequest,
-                   %{friend_code: invite_code},
-                   action: :send,
-                   scope: context
-                 )
-                 |> case do
-                   {:ok, _friend_request} -> {:ok, profile}
-                   {:error, error} -> {:error, error}
+                 with {:ok, friend_request} <-
+                        Ash.create(
+                          FriendRequest,
+                          %{friend_code: invite_code},
+                          action: :send,
+                          scope: context
+                        ),
+                      {:ok, _referral} <-
+                        Ash.create(
+                          Referral,
+                          %{
+                            user_id: profile.user_id,
+                            inviter_id: friend_request.recipient_id
+                          },
+                          action: :create,
+                          scope: context
+                        ) do
+                   {:ok, profile}
                  end
                end
              end)
