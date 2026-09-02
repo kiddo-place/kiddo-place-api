@@ -13,6 +13,9 @@ defmodule Kiddo.Places.ActivityTest do
       _profile = generate(profile(user))
       place = generate(place())
 
+      # prepare case where user already has a previous activity but it is ended
+      _existing_activity = generate(activity(user, status: :ended))
+
       assert {:ok, activity} =
                Ash.create(
                  Activity,
@@ -117,6 +120,30 @@ defmodule Kiddo.Places.ActivityTest do
                      latitude: 50.9251,
                      longitude: 6.9631
                    },
+                   note: "Hello",
+                   kids: ["Robin"]
+                 },
+                 action: :create,
+                 actor: user
+               )
+    end
+
+    test "cannot create an activity when there is already an active activity for the user" do
+      user = generate(user())
+      _profile = generate(profile(user))
+      place = generate(place())
+      _existing_activity = generate(activity(user, status: :active))
+
+      assert {:error,
+              %Ash.Error.Invalid{
+                errors: [
+                  %Ash.Error.Changes.InvalidAttribute{message: "already has an active activity"}
+                ]
+              }} =
+               Ash.create(
+                 Activity,
+                 %{
+                   place_id: place.id,
                    note: "Hello",
                    kids: ["Robin"]
                  },

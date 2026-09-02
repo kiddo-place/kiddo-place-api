@@ -453,6 +453,35 @@ defmodule KiddoWeb.Api.ActivityApiTest do
       assert place_id == snapshot_place_id
     end
 
+    test "fails when the user has an active activity" do
+      user = generate(user())
+      _profile = generate(profile(user))
+      place = generate(place())
+      _existing_activity = generate(activity(user, status: :active))
+
+      Kiddo.Social
+      |> post(
+        "/activities",
+        %{
+          "data" => %{
+            "type" => "activity",
+            "attributes" => %{
+              "place_id" => place.id,
+              "note" => "Hello",
+              "kids" => ["Robin"]
+            }
+          }
+        },
+        status: 400,
+        actor: user,
+        router: @router
+      )
+      |> assert_has_error(%{
+        "code" => "invalid_attribute",
+        "detail" => "already has an active activity"
+      })
+    end
+
     test "requires a profile" do
       user = generate(user())
       place = generate(place(latitude: 50.9251, longitude: 6.9631))

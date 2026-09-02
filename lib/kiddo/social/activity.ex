@@ -12,6 +12,8 @@ defmodule Kiddo.Social.Activity do
     table "activities"
     repo Kiddo.Repo
 
+    identity_wheres_to_sql one_active_activity_per_author: "status = 'active'"
+
     custom_indexes do
       index [:status, {:desc, :created_at}]
       index [:created_at]
@@ -187,6 +189,13 @@ defmodule Kiddo.Social.Activity do
       source_attribute :author_id
       destination_attribute :recipient_id
       public? false
+    end
+  end
+
+  identities do
+    identity :one_active_activity_per_author, [:author_id] do
+      where expr(status == :active)
+      message "already has an active activity"
     end
   end
 end
