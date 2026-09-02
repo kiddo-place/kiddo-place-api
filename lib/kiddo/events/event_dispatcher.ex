@@ -15,7 +15,8 @@ defmodule Kiddo.Events.EventDispatcher do
     Kiddo.Events.Handlers.FriendRequestAccepted.handle(event, context)
   end
 
-  def dispatch(%Event{type: type}, _context) do
-    {:error, {:unknown_event_type, type}}
+  def dispatch(%Event{} = _event, _context) do
+    # any event without handlers
+    :ok
   end
 end

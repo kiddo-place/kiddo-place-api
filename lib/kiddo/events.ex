@@ -7,8 +7,8 @@ defmodule Kiddo.Events do
 
   resources do
     resource Kiddo.Events.Event do
-      define :record_event,
-        action: :record
+      define :create_event,
+        action: :create
 
       define :get_event,
         action: :read,

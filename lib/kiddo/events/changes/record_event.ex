@@ -19,7 +19,7 @@ defmodule Kiddo.Events.Changes.RecordEvent do
         payload: payload.(record)
       }
 
-      case Events.record_event(attributes, scope: context) do
+      case Events.create_event(attributes, scope: context) do
         {:ok, _event} ->
           {:ok, record}
 

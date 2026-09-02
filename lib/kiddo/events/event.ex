@@ -67,7 +67,7 @@ defmodule Kiddo.Events.Event do
       pagination required?: false, keyset?: true
     end
 
-    create :record do
+    create :create do
       primary? true
       public? false
       accept [:type, :aggregate_id, :dedupe_key, :actor_id, :payload]
