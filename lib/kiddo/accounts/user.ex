@@ -132,6 +132,13 @@ defmodule Kiddo.Accounts.User do
       public? true
     end
 
+    many_to_many :friends, __MODULE__ do
+      through Kiddo.Social.FriendshipEdge
+      source_attribute_on_join_resource :user_id
+      destination_attribute_on_join_resource :friend_id
+      public? false
+    end
+
     has_many :refresh_tokens, Kiddo.Accounts.Auth.RefreshToken
 
     has_many :sessions, Kiddo.Accounts.Auth.Session

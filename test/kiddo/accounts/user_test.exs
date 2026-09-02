@@ -101,4 +101,23 @@ defmodule Kiddo.Accounts.UserTest do
       assert unchanged_user.locale == nil
     end
   end
+
+  describe "relationship :friends" do
+    test "returns a user's friends" do
+      user = generate(user())
+      friend_a = generate(user())
+      friend_b = generate(user())
+      _stranger = generate(user())
+      generate(friendship(user, friend_a))
+      generate(friendship(friend_b, user))
+
+      user = Ash.reload!(user, load: [:friends], authorize?: false)
+
+      assert length(user.friends) == 2
+
+      actual_ids = user.friends |> Enum.map(& &1.id) |> Enum.sort()
+      expected_ids = [friend_a.id, friend_b.id] |> Enum.sort()
+      assert actual_ids == expected_ids
+    end
+  end
 end

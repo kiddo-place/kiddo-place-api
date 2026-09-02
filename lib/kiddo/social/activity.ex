@@ -150,10 +150,7 @@ defmodule Kiddo.Social.Activity do
       forbid_unless Kiddo.Accounts.Policies.HasProfile
       error_message &Kiddo.Accounts.Policies.HasProfile.error_message/2
       authorize_if relates_to_actor_via(:author)
-
-      # allow friends to view their activities
-      authorize_if relates_to_actor_via([:friendships_as_requester, :recipient])
-      authorize_if relates_to_actor_via([:friendships_as_recipient, :requester])
+      authorize_if relates_to_actor_via([:author, :friends])
     end
 
     policy action(:create) do
@@ -243,18 +240,6 @@ defmodule Kiddo.Social.Activity do
     has_many :activity_events, Kiddo.Social.ActivityEvent do
       destination_attribute :activity_id
       public? true
-    end
-
-    has_many :friendships_as_requester, Kiddo.Social.Friendship do
-      source_attribute :author_id
-      destination_attribute :requester_id
-      public? false
-    end
-
-    has_many :friendships_as_recipient, Kiddo.Social.Friendship do
-      source_attribute :author_id
-      destination_attribute :recipient_id
-      public? false
     end
   end
 

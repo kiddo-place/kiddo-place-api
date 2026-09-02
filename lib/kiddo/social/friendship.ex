@@ -23,6 +23,27 @@ defmodule Kiddo.Social.Friendship do
 
         down "DROP INDEX friendships_unique_pair_index;"
       end
+
+      statement :friendship_edges_view do
+        up """
+        CREATE VIEW friendship_edges AS
+          SELECT
+            id AS friendship_id,
+            requester_id AS user_id,
+            recipient_id AS friend_id
+          FROM friendships
+
+          UNION ALL
+
+          SELECT
+            id AS friendship_id,
+            recipient_id AS user_id,
+            requester_id AS friend_id
+          FROM friendships;
+        """
+
+        down "DROP VIEW IF EXISTS friendship_edges;"
+      end
     end
 
     unique_index_names [

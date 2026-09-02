@@ -94,8 +94,7 @@ defmodule Kiddo.Accounts.Profile do
     policy action(:read) do
       authorize_if relates_to_actor_via(:user)
       authorize_if relates_to_actor_via([:sent_friend_requests, :recipient])
-      authorize_if relates_to_actor_via([:friendships_as_requester, :recipient])
-      authorize_if relates_to_actor_via([:friendships_as_recipient, :requester])
+      authorize_if relates_to_actor_via([:user, :friends])
     end
 
     policy action_type(:create) do
@@ -133,18 +132,6 @@ defmodule Kiddo.Accounts.Profile do
     has_many :sent_friend_requests, Kiddo.Social.FriendRequest do
       source_attribute :user_id
       destination_attribute :sender_id
-      public? false
-    end
-
-    has_many :friendships_as_requester, Kiddo.Social.Friendship do
-      source_attribute :user_id
-      destination_attribute :requester_id
-      public? false
-    end
-
-    has_many :friendships_as_recipient, Kiddo.Social.Friendship do
-      source_attribute :user_id
-      destination_attribute :recipient_id
       public? false
     end
   end

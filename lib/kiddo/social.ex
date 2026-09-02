@@ -47,6 +47,7 @@ defmodule Kiddo.Social do
   resources do
     resource Kiddo.Social.Referral
     resource Kiddo.Social.Friendship
+    resource Kiddo.Social.FriendshipEdge
     resource Kiddo.Social.FriendRequest
     resource Kiddo.Social.FriendCode
     resource Kiddo.Social.Activity
