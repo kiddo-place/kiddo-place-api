@@ -97,6 +97,16 @@ if config_env() == :prod do
     ],
     secret_key_base: secret_key_base
 
+  ops_origin_password =
+    case System.get_env("OPS_ORIGIN_PASSWORD") do
+      password when is_binary(password) and byte_size(password) > 0 -> password
+      _ -> raise("Missing or empty environment variable `OPS_ORIGIN_PASSWORD`!")
+    end
+
+  config :kiddo,
+    ops_origin_auth_enabled: true,
+    ops_origin_password: ops_origin_password
+
   config :kiddo,
     access_token_signing_secret:
       System.get_env("ACCESS_TOKEN_SIGNING_SECRET") ||

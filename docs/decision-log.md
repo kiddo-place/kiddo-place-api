@@ -37,3 +37,15 @@ PostGIS makes querying places simple, but requires the postgis extension. The of
 ## Friend Codes to add a user as friend
 
 Searching a user by their name isn't very privacy friendly. We can't use the phone number because not everyone logs in with SMS. The easiest approach is that each user has a friend code that they can share with their friends.
+
+## Admin Dashboard Auth
+
+All admin-only routes (like ash_admin, live_dashboard and oban) are deployed to production. The phoenix app has no built-in auth for admins. Instead, these admin routes are protected by a oauth2-proxy:
+
+The oauth2-proxy sits in front of the phoenix app. The phoenix app itself is only available through private networking, and the oauth2-proxy is exposed to the internet. The oauth2-proxy simply proxies all api routes without doing anything, but admin routes are configured to require authentication at the proxy level.
+
+As a defense-in-depth mechanism, the admin routes additionally have basic auth. The oauth2-proxy forwards the basic auth header, so no basic auth prompt is shown. The basic auth only exists in case the phoenix app is accidentally available through the public internet. If this were to happen, the admin routes are still not publicly accessible.
+
+This setup prevents that we need a separate admin auth mechanism in the phoenix app, while still allowing us to access admin dashboards securely in production.
+
+In the future, this could be further extended with something like Tailscale, so the admin dashboards are only available inside the VPN.
