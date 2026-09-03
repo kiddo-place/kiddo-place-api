@@ -26,7 +26,28 @@ defmodule Kiddo.Notifications do
     resource Kiddo.Notifications.NotificationDelivery
   end
 
-  def send_notification(
+  def create_many(notifications_attributes, scope) do
+    errors =
+      Enum.reduce(notifications_attributes, [], fn attributes, errors ->
+        case Ash.create(Kiddo.Notifications.Notification, attributes,
+               action: :create,
+               scope: scope
+             ) do
+          {:ok, _delivery} ->
+            errors
+
+          {:error, error} ->
+            [error | errors]
+        end
+      end)
+
+    case errors do
+      [] -> :ok
+      errors -> {:error, {:some_failed, Enum.reverse(errors)}}
+    end
+  end
+
+  def send_push_notification(
         %Kiddo.Notifications.Notification{} = notification,
         %Kiddo.Notifications.PushRegistration{} = push_registration
       ) do

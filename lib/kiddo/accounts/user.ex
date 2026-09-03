@@ -98,6 +98,10 @@ defmodule Kiddo.Accounts.User do
       authorize_if always()
     end
 
+    bypass AshOban.Checks.AshObanInteraction do
+      authorize_if always()
+    end
+
     policy [action(:me), actor_present()] do
       authorize_if expr(id == ^actor(:id))
     end

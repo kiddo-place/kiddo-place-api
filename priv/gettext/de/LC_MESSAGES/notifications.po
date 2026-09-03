@@ -11,32 +11,37 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/kiddo/events/handlers/activity_created.ex
-#, elixir-autogen, elixir-format
-msgid "A friend shared a new activity."
-msgstr "Ein Freund hat eine neue Aktivität geteilt."
-
-#: lib/kiddo/events/handlers/friend_request_accepted.ex
-#, elixir-autogen, elixir-format
-msgid "Friend request accepted"
-msgstr "Freundschaftsanfrage angenommen"
-
-#: lib/kiddo/events/handlers/activity_created.ex
-#, elixir-autogen, elixir-format
-msgid "New activity"
-msgstr "Neue Aktivität"
-
-#: lib/kiddo/events/handlers/friend_request_created.ex
+#: lib/kiddo/notifications/types/friend_request_created.ex
 #, elixir-autogen, elixir-format
 msgid "New friend request"
 msgstr "Neue Freundschaftsanfrage"
 
-#: lib/kiddo/events/handlers/friend_request_created.ex
+#: lib/kiddo/notifications/types/activity_created.ex
 #, elixir-autogen, elixir-format
-msgid "You have a new friend request."
-msgstr "Du hast eine neue Freundschaftsanfrage."
+msgid "%{author_name} just checked in at %{place_name} with %{kids}."
+msgstr "%{author_name} ist gerade bei %{place_name} mit %{kids}."
 
-#: lib/kiddo/events/handlers/friend_request_accepted.ex
+#: lib/kiddo/notifications/types/activity_created.ex
 #, elixir-autogen, elixir-format
-msgid "Your friend request was accepted."
-msgstr "Deine Freundschaftsanfrage wurde angenommen."
+msgid "%{author_name} just checked in at %{place_name}."
+msgstr "%{author_name} ist gerade bei %{place_name}."
+
+#: lib/kiddo/notifications/types/activity_created.ex
+#, elixir-autogen, elixir-format
+msgid "A friend is active"
+msgstr "Ein Freund ist aktiv"
+
+#: lib/kiddo/notifications/types/friend_request_created.ex
+#, elixir-autogen, elixir-format
+msgid "%{user_name} sent you a friend request."
+msgstr "%{user_name} hat dir eine Freundschaftsanfrage gesendet."
+
+#: lib/kiddo/notifications/types/friend_request_accepted.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "%{user_name} accepted your friend request."
+msgstr "%{user_name} hat deine Freundschaftsanfrage angenommen."
+
+#: lib/kiddo/notifications/types/friend_request_accepted.ex
+#, elixir-autogen, elixir-format
+msgid "Friend request accepted"
+msgstr "Freundschaftsanfrage angenommen"

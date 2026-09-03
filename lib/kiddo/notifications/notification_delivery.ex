@@ -220,7 +220,7 @@ defmodule Kiddo.Notifications.NotificationDelivery do
   end
 
   defp send_push(notification, push_registration) do
-    case Kiddo.Notifications.send_notification(notification, push_registration) do
+    case Kiddo.Notifications.send_push_notification(notification, push_registration) do
       :ok ->
         {:ok, :sent}
 

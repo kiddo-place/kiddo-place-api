@@ -100,6 +100,14 @@ It's recommended to use [Dev Mode migrations](https://ash-project.github.io/ash/
 mix test
 ```
 
+## Translations
+
+To scan for translations and update the translation files, run:
+
+```sh
+mix gettext.extract --merge
+```
+
 ### Errors after using dev migrations
 
 When you're using `mix ash.codegen --dev` to generate development migrations, and then later finalize your migrations with `mix ash.codegen my_migration`, it's possible that suddenly tests return an error like this:

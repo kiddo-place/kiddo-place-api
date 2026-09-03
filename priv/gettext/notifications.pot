@@ -11,32 +11,37 @@
 msgid ""
 msgstr ""
 
-#: lib/kiddo/events/handlers/activity_created.ex
-#, elixir-autogen, elixir-format
-msgid "A friend shared a new activity."
-msgstr ""
-
-#: lib/kiddo/events/handlers/friend_request_accepted.ex
-#, elixir-autogen, elixir-format
-msgid "Friend request accepted"
-msgstr ""
-
-#: lib/kiddo/events/handlers/activity_created.ex
-#, elixir-autogen, elixir-format
-msgid "New activity"
-msgstr ""
-
-#: lib/kiddo/events/handlers/friend_request_created.ex
+#: lib/kiddo/notifications/types/friend_request_created.ex
 #, elixir-autogen, elixir-format
 msgid "New friend request"
 msgstr ""
 
-#: lib/kiddo/events/handlers/friend_request_created.ex
+#: lib/kiddo/notifications/types/activity_created.ex
 #, elixir-autogen, elixir-format
-msgid "You have a new friend request."
+msgid "%{author_name} just checked in at %{place_name} with %{kids}."
 msgstr ""
 
-#: lib/kiddo/events/handlers/friend_request_accepted.ex
+#: lib/kiddo/notifications/types/activity_created.ex
 #, elixir-autogen, elixir-format
-msgid "Your friend request was accepted."
+msgid "%{author_name} just checked in at %{place_name}."
+msgstr ""
+
+#: lib/kiddo/notifications/types/activity_created.ex
+#, elixir-autogen, elixir-format
+msgid "A friend is active"
+msgstr ""
+
+#: lib/kiddo/notifications/types/friend_request_created.ex
+#, elixir-autogen, elixir-format
+msgid "%{user_name} sent you a friend request."
+msgstr ""
+
+#: lib/kiddo/notifications/types/friend_request_accepted.ex
+#, elixir-autogen, elixir-format
+msgid "%{user_name} accepted your friend request."
+msgstr ""
+
+#: lib/kiddo/notifications/types/friend_request_accepted.ex
+#, elixir-autogen, elixir-format
+msgid "Friend request accepted"
 msgstr ""
