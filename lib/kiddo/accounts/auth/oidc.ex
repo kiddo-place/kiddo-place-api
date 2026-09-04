@@ -5,12 +5,14 @@ defmodule Kiddo.Accounts.Auth.OIDC do
 
   @google_issuers ["https://accounts.google.com", "accounts.google.com"]
   @apple_issuer "https://appleid.apple.com"
+  @mock_issuer "http://localhost:8187/default"
 
   @spec verify_id_token(String.t(), String.t()) ::
           {:ok, atom(), map()} | {:error, :invalid_subject_token}
   def verify_id_token(subject_token, nonce) do
     with {:ok, %{"iss" => issuer}} <- Joken.peek_claims(subject_token),
          {:ok, provider} <- provider_for_issuer(issuer),
+         {:ok} <- provider_enabled?(provider),
          {:ok, jwt} <-
            Assent.Strategy.OIDC.validate_id_token(
              provider_config(provider, issuer, nonce),
@@ -24,7 +26,22 @@ defmodule Kiddo.Accounts.Auth.OIDC do
 
   defp provider_for_issuer(issuer) when issuer in @google_issuers, do: {:ok, :google}
   defp provider_for_issuer(@apple_issuer), do: {:ok, :apple}
-  defp provider_for_issuer(_issuer), do: {:error, :unsupported_issuer}
+  defp provider_for_issuer(@mock_issuer), do: {:ok, :mock_e2e}
+
+  defp provider_for_issuer(_), do: {:error, :unsupported_issuer}
+
+  defp provider_enabled?(provider) do
+    client_id =
+      Application.get_env(:kiddo, :auth_providers, [])
+      |> Keyword.get(provider, [])
+      |> Keyword.get(:client_id, nil)
+
+    if is_binary(client_id) and String.trim(client_id) do
+      {:ok}
+    else
+      {:error, :provider_disabled}
+    end
+  end
 
   defp provider_config(:google, issuer, nonce) do
     oidc_config(
@@ -41,6 +58,15 @@ defmodule Kiddo.Accounts.Auth.OIDC do
       nonce,
       issuer,
       "https://appleid.apple.com/auth/keys"
+    )
+  end
+
+  defp provider_config(:mock_e2e, issuer, nonce) do
+    oidc_config(
+      :mock_e2e,
+      nonce,
+      issuer,
+      "http://localhost:8187/default/jwks"
     )
   end
 

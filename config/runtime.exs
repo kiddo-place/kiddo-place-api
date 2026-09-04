@@ -44,8 +44,9 @@ if config_env() == :dev do
   }
 
   config :kiddo, :auth_providers,
-    google: [client_id: System.get_env("GOOGLE_CLIENT_ID")],
-    apple: [client_id: System.get_env("APPLE_CLIENT_ID")]
+    google: [client_id: System.get_env("OAUTH_GOOGLE_CLIENT_ID")],
+    apple: [client_id: System.get_env("OAUTH_APPLE_CLIENT_ID")],
+    mock_e2e: [client_id: System.get_env("OAUTH_MOCK_OAUTH2_CLIENT_ID")]
 end
 
 if config_env() == :prod do
@@ -117,13 +118,16 @@ if config_env() == :prod do
   config :kiddo, :auth_providers,
     google: [
       client_id:
-        System.get_env("GOOGLE_CLIENT_ID") ||
+        System.get_env("OAUTH_GOOGLE_CLIENT_ID") ||
           raise("Missing environment variable `GOOGLE_CLIENT_ID`!")
     ],
     apple: [
       client_id:
-        System.get_env("APPLE_CLIENT_ID") ||
+        System.get_env("OAUTH_APPLE_CLIENT_ID") ||
           raise("Missing environment variable `APPLE_CLIENT_ID`!")
+    ],
+    mock_e2e: [
+      client_id: System.get_env("OAUTH_MOCK_OAUTH2_CLIENT_ID")
     ]
 
   bird_verify_api_key =

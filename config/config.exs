@@ -36,7 +36,11 @@ config :kiddo,
   verification_mode: :development,
   verification_test_recipients: %{"+491234567890" => "123456"},
   verification_lifetime_seconds: 600,
-  auth_providers: [google: [], apple: []]
+  auth_providers: [
+    google: [],
+    apple: [],
+    mock_e2e: []
+  ]
 
 config :gettext, default_locale: "en"
 

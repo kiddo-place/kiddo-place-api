@@ -1,0 +1,18 @@
+{
+  "interactiveLogin": false,
+  "httpServer": "NettyWrapper",
+  "tokenCallbacks": [
+    {
+      "issuerId": "default",
+      "requestMappings": [
+        {
+          "requestParam": "username",
+          "match": "*",
+          "claims": {
+            "nonce": "${nonce}"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -75,7 +75,9 @@ Social Auth uses an OIDC Token Exchange. It supports Google and Apple ID Tokens.
 
 The identity provider (Apple or Google) is extracted from the ID Token. No need to pass it down.
 
-Requires the env vars `GOOGLE_CLIENT_ID` and `APPLE_CLIENT_ID`.
+Requires the env vars `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH APPLE_CLIENT_ID`.
+
+The project has [`mock-oauth2-server`](https://github.com/navikt/mock-oauth2-server) (see `compose.yaml`) that can be used to obtain an ID Token that can be exchanged for credentials. This should only be enabled in dev and when testing. It's only enabled when `OAUTH_MOCK_OAUTH2_CLIENT_ID=mock_oauth2_client_id` is set
 
 ### Exchange an ID Token
 
