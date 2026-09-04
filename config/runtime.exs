@@ -53,6 +53,8 @@ if config_env() == :prod do
     enabled?: System.get_env("FCM_ENABLED", "true") in ~w(true 1),
     project_id: System.get_env("FCM_PROJECT_ID")
 
+  config :kiddo, :discord_feed, webhook_url: System.get_env("DISCORD_FEED_WEBHOOK_URL")
+
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """

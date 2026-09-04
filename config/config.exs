@@ -13,6 +13,8 @@ config :kiddo, :ash_rate_limiter, hammer: Kiddo.RateLimiter
 
 config :kiddo, :fcm, enabled?: false
 
+config :kiddo, :discord_feed, webhook_url: nil
+
 config :kiddo, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
@@ -21,10 +23,14 @@ config :kiddo, Oban,
     events: 5,
     notifications: 10,
     notification_deliveries: 10,
-    stale_activities: 5
+    stale_activities: 5,
+    discord: 5
   ],
   repo: Kiddo.Repo,
-  plugins: [{Oban.Plugins.Cron, []}]
+  plugins: [
+    {Oban.Plugins.Cron, []},
+    {Oban.Plugins.Pruner, max_age: 60 * 24 * 60 * 60}
+  ]
 
 config :kiddo,
   verification_mode: :development,

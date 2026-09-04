@@ -75,7 +75,10 @@ defmodule Kiddo.Social.Activity do
       "author_id" => activity.author_id,
       "note" => activity.note,
       "kids" => activity.kids,
-      "place_snapshot" => activity.place_snapshot
+      "place_snapshot" => activity.place_snapshot,
+      "created_at" => activity.created_at,
+      "updated_at" => activity.updated_at,
+      "ended_at" => activity.ended_at
     }
   end
 
