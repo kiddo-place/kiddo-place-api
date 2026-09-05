@@ -1,0 +1,11 @@
+.git
+.expert
+.env
+.env.*
+_build
+assets/node_modules
+cover
+deps
+priv/static/assets
+tmp
+scripts
