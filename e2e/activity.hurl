@@ -1,4 +1,4 @@
-# Obtain a signed ID Token for a unique mock user without an interactive login.
+# Obtain an ID Token to login.
 POST {{mock_oauth2_base_url}}/default/token
 [BasicAuth]
 mock_oauth2_client_id: secret
@@ -14,7 +14,7 @@ id_token: jsonpath "$.id_token" redact
 [Asserts]
 jsonpath "$.id_token" exists
 
-# Exchange the mock provider's ID Token for an API token pair.
+# Exchange the ID Token for an API token pair.
 POST {{api_base_url}}/auth/token
 [Form]
 grant_type: urn:ietf:params:oauth:grant-type:token-exchange
@@ -46,7 +46,7 @@ HTTP 201
 [Asserts]
 jsonpath "$.data.type" == "profile"
 
-# Create an activity with an embedded place, so this test does not depend on seed data.
+# Create an activity with a new place.
 POST {{api_base_url}}/v1/activities
 Authorization: Bearer {{access_token}}
 Accept: application/vnd.api+json
@@ -73,6 +73,8 @@ Content-Type: application/vnd.api+json
   }
 }
 HTTP 201
+[Captures]
+activity_id: jsonpath "$.data.id"
 [Asserts]
 jsonpath "$.data.type" == "activity"
 jsonpath "$.data.attributes.note" == "Created by Hurl"
@@ -80,3 +82,30 @@ jsonpath "$.data.attributes.kids[0]" == "Hurl Kid"
 jsonpath "$.data.attributes.status" == "active"
 jsonpath "$.data.attributes.place_snapshot.name" == "Hurl Playground"
 jsonpath "$.data.id" isUuid
+
+# End the activity.
+POST {{api_base_url}}/v1/activity_events
+Authorization: Bearer {{access_token}}
+Accept: application/vnd.api+json
+Content-Type: application/vnd.api+json
+{
+  "data": {
+    "attributes": {
+      "activity_id": "{{activity_id}}",
+      "kind": "ended"
+    }
+  }
+}
+HTTP 201
+[Asserts]
+jsonpath "$.data.type" == "activity_event"
+jsonpath "$.data.id" isUuid
+
+# The activity is ended.
+GET {{api_base_url}}/v1/activities/{{activity_id}}
+Authorization: Bearer {{access_token}}
+Accept: application/vnd.api+json
+HTTP 200
+[Asserts]
+jsonpath "$.data.type" == "activity"
+jsonpath "$.data.attributes.status" == "ended"

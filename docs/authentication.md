@@ -101,6 +101,28 @@ Response:
 }
 ```
 
+## Refreshing an access token
+
+Access Tokens are short lived. They need to be refreshed using the refresh_token.
+
+```sh
+curl http://localhost:4000/auth/token \
+  --data-urlencode "grant_type=refresh_token" \
+  --data-urlencode "refresh_token=$REFRESH_TOKEN"
+```
+
+Response:
+
+```json
+{
+  "access_token": "ey...",
+  "refresh_token": "...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token_expires_in": 31536000
+}
+```
+
 ## Revoking a Token
 
 Makes it so that a token (either access token or refresh token) cannot be used anymore.

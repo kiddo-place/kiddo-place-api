@@ -1,9 +1,9 @@
-# Initialize a SMS verification with test phone number
+# Initialize a SMS verification with the test phone number
 POST {{api_base_url}}/auth/verifications
 Accept: application/vnd.api+json
 Content-Type: application/json
 {
-    "recipient": "+491234567890"
+  "recipient": "+491234567890"
 }
 HTTP 201
 [Captures]
@@ -20,7 +20,17 @@ grant_type: https://api.kiddo.place/auth/grant-type/otp-verification
 verification_id: {{verification_id}}
 code: 123456
 HTTP 200
+[Captures]
+access_token: jsonpath "$.access_token"
 [Asserts]
 jsonpath "$.access_token" exists
 jsonpath "$.refresh_token" exists
 jsonpath "$.token_type" == "Bearer"
+
+# Make a request with the token.
+GET {{api_base_url}}/v1/users/me
+Authorization: Bearer {{access_token}}
+Accept: application/vnd.api+json
+HTTP 200
+[Asserts]
+jsonpath "$.data.id" isUuid

@@ -8,8 +8,16 @@ The API end-to-end tests use [Hurl](https://hurl.dev) and the
 - Make sure the app is running
 - Make sure the mock oauth2 server is running (see docker compose)
 
+Run the full suite:
+
 ```sh
 mise run e2e
+```
+
+Run hurl individually. See docs for options: https://hurl.dev/docs
+
+```sh
+hurl e2e/some_test.hurl
 ```
 
 ## Variables
