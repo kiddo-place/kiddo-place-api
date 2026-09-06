@@ -129,7 +129,6 @@ defmodule Kiddo.Generator do
          latitude: 50.9251,
          longitude: 6.9631,
          status: :published,
-         attribution: "",
          source: nil,
          visibility: :public,
          data_source_id: nil,

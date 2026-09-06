@@ -38,7 +38,7 @@ defmodule KiddoWeb.Api.PlaceApiTest do
             "latitude" => 50.9251,
             "longitude" => 6.9631,
             "status" => "published",
-            "attribution" => "",
+            "attribution" => nil,
             "source" => nil
           }
         }

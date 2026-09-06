@@ -52,7 +52,7 @@ defmodule Kiddo.Places.DataSource do
     create :create do
       primary? true
       public? false
-      accept [:name, :url, :attribution]
+      accept [:name, :url, :place_visibility, :attribution]
 
       change run_oban_trigger(:process)
     end
@@ -130,6 +130,13 @@ defmodule Kiddo.Places.DataSource do
     attribute :url, :string do
       allow_nil? false
       public? false
+    end
+
+    attribute :place_visibility, :atom do
+      allow_nil? false
+      default :all_unlisted
+      public? false
+      constraints one_of: [:default, :all_unlisted]
     end
 
     attribute :processing_status, :atom do

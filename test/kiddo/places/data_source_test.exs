@@ -29,11 +29,13 @@ defmodule Kiddo.Places.DataSourceTest do
                  %{
                    name: "Playgrounds",
                    url:
-                     "https://raw.githubusercontent.com/example/data-source/main/places.geojson"
+                     "https://raw.githubusercontent.com/example/data-source/main/places.geojson",
+                   place_visibility: :default
                  },
                  action: :create
                )
 
+      assert data_source.place_visibility == :default
       assert_would_schedule(data_source, :process)
       assert_triggered(data_source, :process)
     end
@@ -55,7 +57,9 @@ defmodule Kiddo.Places.DataSourceTest do
       assert processed_data_source.processing_status == :processed
       assert %DateTime{} = processed_data_source.last_processed_at
 
-      assert {:ok, [place]} = Ash.read(Place, authorize?: false)
+      assert {:ok, [place]} =
+               Ash.read(Place, load: [:effective_visibility, :attribution], authorize?: false)
+
       assert place.data_source_id == data_source.id
       assert place.data_source_feature_id == "first-feature"
       assert place.name == "Rotdornallee"
@@ -64,8 +68,9 @@ defmodule Kiddo.Places.DataSourceTest do
       assert place.latitude == 50.862769
       assert place.longitude == 6.999196
       assert place.source == nil
-      assert place.attribution == ""
+      assert place.attribution == "Test attribution"
       assert place.visibility == :public
+      assert place.effective_visibility == :unlisted
     end
   end
 

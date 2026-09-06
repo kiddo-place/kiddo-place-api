@@ -91,6 +91,67 @@ defmodule Kiddo.Places.PlaceTest do
       assert first_place.id == nearby.id
     end
 
+    test "uses the data source place visibility" do
+      user = generate(user())
+      generate(profile(user))
+      data_source = generate(data_source(place_visibility: :all_unlisted))
+
+      _hidden =
+        generate(
+          place(
+            latitude: 50.9251,
+            longitude: 6.9631,
+            data_source_id: data_source.id,
+            visibility: :public
+          )
+        )
+
+      query =
+        Ash.Query.for_read(Place, :nearby, %{
+          latitude: 50.9251,
+          longitude: 6.9631,
+          radius_meters: 1_000
+        })
+
+      assert {:ok, []} = Ash.read(query, actor: user)
+    end
+
+    test "uses the place visibility for a default data source" do
+      user = generate(user())
+      generate(profile(user))
+      data_source = generate(data_source(place_visibility: :default))
+
+      visible =
+        generate(
+          place(
+            latitude: 50.9251,
+            longitude: 6.9631,
+            data_source_id: data_source.id,
+            visibility: :public
+          )
+        )
+
+      _hidden =
+        generate(
+          place(
+            latitude: 50.9251,
+            longitude: 6.9631,
+            data_source_id: data_source.id,
+            visibility: :unlisted
+          )
+        )
+
+      query =
+        Ash.Query.for_read(Place, :nearby, %{
+          latitude: 50.9251,
+          longitude: 6.9631,
+          radius_meters: 1_000
+        })
+
+      assert {:ok, [place]} = Ash.read(query, actor: user)
+      assert place.id == visible.id
+    end
+
     test "requires an actor with a profile" do
       user = generate(user())
 
@@ -102,6 +163,29 @@ defmodule Kiddo.Places.PlaceTest do
         })
 
       assert {:error, %Ash.Error.Forbidden{}} = Ash.read(query, actor: user)
+    end
+  end
+
+  describe "calculations" do
+    test "calculates visibility and attribution without a data source" do
+      generate(place(visibility: :unlisted))
+
+      assert {:ok, [place]} =
+               Ash.read(Place, load: [:effective_visibility, :attribution], authorize?: false)
+
+      assert place.effective_visibility == :unlisted
+      assert place.attribution == nil
+    end
+
+    test "calculates visibility and attribution from a data source" do
+      data_source = generate(data_source(place_visibility: :all_unlisted))
+      generate(place(data_source_id: data_source.id, visibility: :public))
+
+      assert {:ok, [place]} =
+               Ash.read(Place, load: [:effective_visibility, :attribution], authorize?: false)
+
+      assert place.effective_visibility == :unlisted
+      assert place.attribution == "Test attribution"
     end
   end
 

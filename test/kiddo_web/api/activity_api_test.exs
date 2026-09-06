@@ -380,7 +380,7 @@ defmodule KiddoWeb.Api.ActivityApiTest do
               "street" => "Zwirnerstraße",
               "street_number" => "16"
             },
-            "attribution" => "",
+            "attribution" => nil,
             "id" => ^place_id,
             "latitude" => 50.9251,
             "longitude" => 6.9631,
@@ -441,7 +441,7 @@ defmodule KiddoWeb.Api.ActivityApiTest do
               "street_number" => "16"
             },
             "id" => snapshot_place_id,
-            "attribution" => "",
+            "attribution" => nil,
             "latitude" => 50.9251,
             "longitude" => 6.9631,
             "name" => "Trude-Herr-Park",

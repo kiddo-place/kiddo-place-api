@@ -39,7 +39,7 @@ defmodule Kiddo.Places.ActivityTest do
                latitude: place.latitude,
                longitude: place.longitude,
                source: place.source,
-               attribution: place.attribution
+               attribution: nil
              }
 
       assert activity.note == "Hello"
@@ -90,7 +90,7 @@ defmodule Kiddo.Places.ActivityTest do
                  country: "Germany",
                  region: nil
                },
-               attribution: "",
+               attribution: nil,
                latitude: 50.9251,
                longitude: 6.9631
              }

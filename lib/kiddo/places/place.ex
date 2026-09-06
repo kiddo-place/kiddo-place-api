@@ -31,6 +31,18 @@ defmodule Kiddo.Places.Place do
 
   json_api do
     type "place"
+
+    default_fields [
+      :name,
+      :address,
+      :latitude,
+      :longitude,
+      :status,
+      :source,
+      :attribution,
+      :created_at,
+      :updated_at
+    ]
   end
 
   actions do
@@ -43,7 +55,7 @@ defmodule Kiddo.Places.Place do
 
       filter expr(
                status == :published and
-                 visibility == :public and
+                 effective_visibility == :public and
                  fragment(
                    "ST_DWithin(ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?)",
                    longitude,
@@ -57,7 +69,7 @@ defmodule Kiddo.Places.Place do
 
     create :create do
       public? false
-      accept [:name, :address, :latitude, :longitude, :status, :source, :attribution]
+      accept [:name, :address, :latitude, :longitude, :status, :source]
       change relate_actor(:author, allow_nil?: true)
     end
 
@@ -88,7 +100,7 @@ defmodule Kiddo.Places.Place do
 
     update :update do
       public? false
-      accept [:name, :address, :latitude, :longitude, :status, :visibility, :source, :attribution]
+      accept [:name, :address, :latitude, :longitude, :status, :visibility, :source]
     end
 
     destroy :destroy do
@@ -160,16 +172,10 @@ defmodule Kiddo.Places.Place do
       constraints one_of: [:public, :unlisted]
     end
 
-    attribute :source, :string do
+    attribute :source, :atom do
       allow_nil? true
       public? true
-    end
-
-    attribute :attribution, :string do
-      allow_nil? false
-      default ""
-      public? true
-      constraints allow_empty?: true
+      constraints one_of: [:user, :data_source]
     end
 
     attribute :author_id, :uuid do
@@ -207,6 +213,21 @@ defmodule Kiddo.Places.Place do
       define_attribute? false
       allow_nil? true
       public? false
+    end
+  end
+
+  calculations do
+    calculate :effective_visibility,
+              :atom,
+              expr(
+                if(data_source.place_visibility == :all_unlisted, do: :unlisted, else: visibility)
+              ) do
+      constraints one_of: [:public, :unlisted]
+    end
+
+    calculate :attribution, :string, expr(data_source.attribution) do
+      public? true
+      allow_nil? true
     end
   end
 

@@ -23,12 +23,15 @@ defmodule Kiddo.Social.Changes.StorePlaceSnapshot do
   defp resolve_place(changeset, context) do
     case Changeset.fetch_argument(changeset, :place_id) do
       {:ok, place_id} when not is_nil(place_id) ->
-        Ash.get(Place, place_id, scope: context)
+        Ash.get(Place, place_id, scope: context, load: [:attribution])
 
       _ ->
         case Changeset.fetch_argument(changeset, :new_place) do
-          {:ok, place} -> Ash.create(Place, place, action: :create, scope: context)
-          :error -> {:error, "an existing place or a new place is required"}
+          {:ok, place} ->
+            Ash.create(Place, place, action: :create, scope: context, load: [:attribution])
+
+          :error ->
+            {:error, "an existing place or a new place is required"}
         end
     end
   end

@@ -45,9 +45,10 @@ defmodule Kiddo.Places.PlaceSnapshot do
       constraints min: -180, max: 180
     end
 
-    attribute :source, :string do
+    attribute :source, :atom do
       allow_nil? true
       public? true
+      constraints one_of: [:user, :data_source]
     end
 
     attribute :attribution, :string do
