@@ -17,5 +17,6 @@ defmodule Kiddo.Places do
 
   resources do
     resource Kiddo.Places.Place
+    resource Kiddo.Places.DataSource
   end
 end

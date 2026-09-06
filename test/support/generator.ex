@@ -2,7 +2,7 @@ defmodule Kiddo.Generator do
   use Ash.Generator
 
   alias Kiddo.Accounts.{Profile, User}
-  alias Kiddo.Places.Place
+  alias Kiddo.Places.{DataSource, Place}
   alias Kiddo.Social.{Activity, ActivityEvent, FriendCode, FriendRequest, Friendship}
   alias Kiddo.Events.Event
   alias Kiddo.Apps.RemoteConfig
@@ -131,7 +131,24 @@ defmodule Kiddo.Generator do
          status: :published,
          attribution: "",
          source: nil,
+         visibility: :public,
+         data_source_id: nil,
+         data_source_feature_id: nil,
          author_id: nil
+       }},
+      overrides: overrides
+    )
+  end
+
+  def data_source(overrides \\ []) do
+    seed_generator(
+      {DataSource,
+       %{
+         name: "Test data source",
+         url: "https://raw.githubusercontent.com/example/data-source/main/places.geojson",
+         attribution: "Test attribution",
+         processing_status: :pending,
+         last_processed_at: nil
        }},
       overrides: overrides
     )

@@ -15,6 +15,10 @@ config :kiddo, :fcm, enabled?: false
 
 config :kiddo, :discord_feed, webhook_url: nil
 
+config :kiddo, :places_data_source,
+  github_token: nil,
+  req_options: []
+
 config :kiddo, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
@@ -23,6 +27,7 @@ config :kiddo, Oban,
     events: 5,
     notifications: 10,
     notification_deliveries: 10,
+    data_sources: 2,
     stale_activities: 5,
     discord: 5
   ],

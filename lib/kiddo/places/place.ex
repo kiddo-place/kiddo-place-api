@@ -25,6 +25,7 @@ defmodule Kiddo.Places.Place do
 
     references do
       reference :author, on_delete: :nilify, index?: true
+      reference :data_source, on_delete: :nilify, index?: true
     end
   end
 
@@ -42,6 +43,7 @@ defmodule Kiddo.Places.Place do
 
       filter expr(
                status == :published and
+                 visibility == :public and
                  fragment(
                    "ST_DWithin(ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?)",
                    longitude,
@@ -59,9 +61,34 @@ defmodule Kiddo.Places.Place do
       change relate_actor(:author, allow_nil?: true)
     end
 
+    create :from_data_source do
+      public? false
+
+      accept [
+        :name,
+        :address,
+        :latitude,
+        :longitude,
+        :status,
+        :data_source_id,
+        :data_source_feature_id
+      ]
+
+      upsert? true
+      upsert_identity :unique_data_source_feature
+
+      upsert_fields [
+        :name,
+        :address,
+        :latitude,
+        :longitude,
+        :status
+      ]
+    end
+
     update :update do
       public? false
-      accept [:name, :address, :latitude, :longitude, :status, :source, :attribution]
+      accept [:name, :address, :latitude, :longitude, :status, :visibility, :source, :attribution]
     end
 
     destroy :destroy do
@@ -126,6 +153,13 @@ defmodule Kiddo.Places.Place do
       constraints one_of: [:published, :unlisted]
     end
 
+    attribute :visibility, :atom do
+      allow_nil? false
+      default :public
+      public? false
+      constraints one_of: [:public, :unlisted]
+    end
+
     attribute :source, :string do
       allow_nil? true
       public? true
@@ -139,6 +173,16 @@ defmodule Kiddo.Places.Place do
     end
 
     attribute :author_id, :uuid do
+      allow_nil? true
+      public? false
+    end
+
+    attribute :data_source_id, :uuid do
+      allow_nil? true
+      public? false
+    end
+
+    attribute :data_source_feature_id, :string do
       allow_nil? true
       public? false
     end
@@ -158,5 +202,15 @@ defmodule Kiddo.Places.Place do
       allow_nil? true
       public? false
     end
+
+    belongs_to :data_source, Kiddo.Places.DataSource do
+      define_attribute? false
+      allow_nil? true
+      public? false
+    end
+  end
+
+  identities do
+    identity :unique_data_source_feature, [:data_source_id, :data_source_feature_id]
   end
 end

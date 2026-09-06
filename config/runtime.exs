@@ -47,6 +47,8 @@ if config_env() == :dev do
     google: [client_id: System.get_env("OAUTH_GOOGLE_CLIENT_ID")],
     apple: [client_id: System.get_env("OAUTH_APPLE_CLIENT_ID")],
     mock_e2e: [client_id: System.get_env("OAUTH_MOCK_OAUTH2_CLIENT_ID")]
+
+  config :kiddo, :places_data_source, github_token: System.get_env("GITHUB_DATA_SOURCE_TOKEN")
 end
 
 if config_env() == :prod do
@@ -129,6 +131,12 @@ if config_env() == :prod do
     mock_e2e: [
       client_id: System.get_env("OAUTH_MOCK_OAUTH2_CLIENT_ID")
     ]
+
+  github_data_source_token =
+    System.get_env("GITHUB_DATA_SOURCE_TOKEN") ||
+      raise("Missing environment variable `GITHUB_DATA_SOURCE_TOKEN`!")
+
+  config :kiddo, :places_data_source, github_token: github_data_source_token
 
   bird_verify_api_key =
     System.get_env("BIRD_VERIFY_API_KEY") ||
