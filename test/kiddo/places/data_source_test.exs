@@ -29,7 +29,7 @@ defmodule Kiddo.Places.DataSourceTest do
                  %{
                    name: "Playgrounds",
                    url:
-                     "https://raw.githubusercontent.com/example/data-source/main/places.geojson",
+                     "https://raw.githubusercontent.com/kiddo-place/data-sources/main/places.geojson",
                    place_visibility: :default
                  },
                  action: :create
@@ -39,13 +39,27 @@ defmodule Kiddo.Places.DataSourceTest do
       assert_would_schedule(data_source, :process)
       assert_triggered(data_source, :process)
     end
+
+    test "rejects URLs outside the Kiddo Place data-sources repository" do
+      assert {:error, %Ash.Error.Invalid{}} =
+               Ash.create(
+                 DataSource,
+                 %{
+                   name: "Playgrounds",
+                   url:
+                     "https://raw.githubusercontent.com/example/data-source/main/places.geojson",
+                   place_visibility: :default
+                 },
+                 action: :create
+               )
+    end
   end
 
   describe "update :process" do
     test "imports places from the repo GeoJSON file" do
       Req.Test.expect(__MODULE__, fn conn ->
         assert conn.method == "GET"
-        assert conn.request_path == "/example/data-source/main/places.geojson"
+        assert conn.request_path == "/kiddo-place/data-sources/main/places.geojson"
         assert Plug.Conn.get_req_header(conn, "authorization") == ["Bearer test-github-token"]
 
         Req.Test.json(conn, geojson([feature("first-feature")]))
@@ -71,6 +85,19 @@ defmodule Kiddo.Places.DataSourceTest do
       assert place.attribution == "Test attribution"
       assert place.visibility == :public
       assert place.effective_visibility == :unlisted
+    end
+
+    test "does not send the GitHub token for other URLs" do
+      Req.Test.expect(__MODULE__, fn conn ->
+        assert Plug.Conn.get_req_header(conn, "authorization") == []
+
+        Req.Test.json(conn, geojson([feature("non-github-feature")]))
+      end)
+
+      data_source = %{generate(data_source()) | url: "https://example.com/places.geojson"}
+
+      assert {:ok, %DataSource{processing_status: :processed}} =
+               Ash.update(data_source, %{}, action: :process)
     end
   end
 

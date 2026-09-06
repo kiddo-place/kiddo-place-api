@@ -144,7 +144,7 @@ defmodule Kiddo.Generator do
       {DataSource,
        %{
          name: "Test data source",
-         url: "https://raw.githubusercontent.com/example/data-source/main/places.geojson",
+         url: "https://raw.githubusercontent.com/kiddo-place/data-sources/main/places.geojson",
          attribution: "Test attribution",
          processing_status: :pending,
          last_processed_at: nil

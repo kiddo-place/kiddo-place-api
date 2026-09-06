@@ -130,6 +130,7 @@ defmodule Kiddo.Places.DataSource do
     attribute :url, :string do
       allow_nil? false
       public? false
+      constraints match: ~r/\Ahttps:\/\/raw\.githubusercontent\.com\/kiddo-place\/data-sources\//
     end
 
     attribute :place_visibility, :atom do
@@ -197,17 +198,25 @@ defmodule Kiddo.Places.DataSource do
 
   defp download(url) do
     config = Application.get_env(:kiddo, :places_data_source, []) |> Map.new()
+    github_url? = github_data_source?(url)
+    token = Map.get(config, :github_token)
 
-    with token when is_binary(token) and token != "" <-
-           Map.get(config, :github_token),
-         {:ok, response} <- request(url, token),
-         {:ok, body} <- response_body(response) do
-      {:ok, body}
-    else
-      nil -> {:error, :missing_github_data_source_token}
-      "" -> {:error, :missing_github_data_source_token}
-      {:error, error} -> {:error, error}
+    cond do
+      github_url? and not (is_binary(token) and token != "") ->
+        {:error, :missing_github_data_source_token}
+
+      true ->
+        with {:ok, response} <- request(url, if(github_url?, do: token)),
+             {:ok, body} <- response_body(response) do
+          {:ok, body}
+        else
+          {:error, error} -> {:error, error}
+        end
     end
+  end
+
+  defp github_data_source?(url) do
+    String.contains?(url, "github") and String.contains?(url, "kiddo-place")
   end
 
   defp request(url, token) do
@@ -215,10 +224,8 @@ defmodule Kiddo.Places.DataSource do
     req_options = Map.get(config, :req_options, [])
 
     request_options =
-      [
-        url: url,
-        headers: [{"authorization", "Bearer #{token}"}]
-      ]
+      [url: url]
+      |> maybe_add_authorization_header(token)
       |> Keyword.merge(req_options)
 
     case Req.request(request_options, method: :get) do
@@ -227,6 +234,13 @@ defmodule Kiddo.Places.DataSource do
       {:error, reason} -> {:error, {:github_request_failed, reason}}
     end
   end
+
+  defp maybe_add_authorization_header(options, token)
+       when is_binary(token) and token != "" do
+    Keyword.put(options, :headers, [{"authorization", "Bearer #{token}"}])
+  end
+
+  defp maybe_add_authorization_header(options, _token), do: options
 
   defp response_body(%{body: body}) when is_map(body), do: {:ok, body}
   defp response_body(%{body: body}) when is_binary(body), do: Jason.decode(body)
