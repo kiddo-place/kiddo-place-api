@@ -49,3 +49,7 @@ As a defense-in-depth mechanism, the admin routes additionally have basic auth. 
 This setup prevents that we need a separate admin auth mechanism in the phoenix app, while still allowing us to access admin dashboards securely in production.
 
 In the future, this could be further extended with something like Tailscale, so the admin dashboards are only available inside the VPN.
+
+## Data Source import via GitHub
+
+Places can be imported by creating a Data Source with a URL to a geojson in the [kiddo-place/data-sources](https://github.com/kiddo-place/data-sources) repo. This allows us to easier import and sync places from Data Sources (e.g. open data stuff).
