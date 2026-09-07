@@ -67,7 +67,7 @@ defmodule Kiddo.Notifications.CloudMessaging.FCM do
   defp send_request(config, project_id, access_token, notification, push_registration) do
     body = %{
       "message" => %{
-        "token" => push_registration.installation_id,
+        "fid" => push_registration.installation_id,
         "notification" => %{
           "title" => notification.title,
           "body" => notification.body

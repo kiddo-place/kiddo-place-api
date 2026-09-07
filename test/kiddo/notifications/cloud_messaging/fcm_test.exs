@@ -30,7 +30,7 @@ defmodule Kiddo.Notifications.CloudMessaging.FCMTest do
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       body = Jason.decode!(body)
 
-      assert body["message"]["token"] == "test-installation-id"
+      assert body["message"]["fid"] == "test-installation-id"
       assert body["message"]["notification"] == %{"title" => "Title", "body" => "Body"}
       assert body["message"]["data"] == %{"id" => "123", "count" => "2"}
 
