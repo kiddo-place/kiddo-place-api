@@ -54,6 +54,10 @@ defmodule Kiddo.Accounts.User do
       public? true
     end
 
+    destroy :destroy do
+      public? true
+    end
+
     create :create do
       accept []
       public? false
@@ -107,6 +111,10 @@ defmodule Kiddo.Accounts.User do
     end
 
     policy [action_type(:update), actor_present()] do
+      authorize_if expr(id == ^actor(:id))
+    end
+
+    policy [action(:destroy), actor_present()] do
       authorize_if expr(id == ^actor(:id))
     end
   end

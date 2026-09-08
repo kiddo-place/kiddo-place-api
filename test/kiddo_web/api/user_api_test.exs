@@ -4,6 +4,8 @@ defmodule KiddoWeb.Api.UserApiTest do
   import AshJsonApi.Test
   import Kiddo.Generator
 
+  alias Kiddo.Accounts.User
+
   @router KiddoWeb.AshJsonApiRouter
 
   describe "GET /users/me" do
@@ -151,6 +153,24 @@ defmodule KiddoWeb.Api.UserApiTest do
         router: @router
       )
       |> assert_has_error(%{"code" => "no_route_found"})
+    end
+  end
+
+  describe "DELETE /users/me" do
+    test "deletes the authenticated user" do
+      user = generate(user())
+      user_id = user.id
+
+      Kiddo.Accounts
+      |> delete("/users/me", status: 200, actor: user, router: @router)
+
+      assert {:ok, nil} = Ash.get(User, user_id, authorize?: false, not_found_error?: false)
+    end
+
+    test "requires authentication" do
+      Kiddo.Accounts
+      |> delete("/users/me", status: 403, router: @router)
+      |> assert_has_error(%{"code" => "forbidden"})
     end
   end
 end

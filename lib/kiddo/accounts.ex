@@ -12,6 +12,7 @@ defmodule Kiddo.Accounts do
       base_route "/users", Kiddo.Accounts.User do
         get :me, route: "/me"
         patch :update, route: "/me", read_action: :me
+        delete :destroy, route: "/me", read_action: :me
       end
 
       base_route "/profiles", Kiddo.Accounts.Profile do

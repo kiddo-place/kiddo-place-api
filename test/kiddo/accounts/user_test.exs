@@ -102,6 +102,17 @@ defmodule Kiddo.Accounts.UserTest do
     end
   end
 
+  describe "destroy :destroy" do
+    test "deletes a user" do
+      user = generate(user())
+      user_id = user.id
+
+      assert :ok = Ash.destroy(user, action: :destroy, actor: user)
+
+      assert {:ok, nil} = Ash.get(User, user_id, authorize?: false, not_found_error?: false)
+    end
+  end
+
   describe "relationship :friends" do
     test "returns a user's friends" do
       user = generate(user())
