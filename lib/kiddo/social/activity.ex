@@ -30,6 +30,8 @@ defmodule Kiddo.Social.Activity do
 
   json_api do
     type "activity"
+    always_include_linkage [:author_profile]
+    includes [:author_profile]
   end
 
   oban do
@@ -231,6 +233,12 @@ defmodule Kiddo.Social.Activity do
     belongs_to :author, Kiddo.Accounts.User do
       define_attribute? false
       allow_nil? true
+      public? true
+    end
+
+    has_one :author_profile, Kiddo.Accounts.Profile do
+      source_attribute :author_id
+      destination_attribute :user_id
       public? true
     end
 

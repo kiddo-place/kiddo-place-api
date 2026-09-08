@@ -55,6 +55,44 @@ defmodule KiddoWeb.Api.ActivityApiTest do
       ])
     end
 
+    test "includes the author's profile" do
+      user = generate(user())
+      author_profile = generate(profile(user, display_name: "Batman", kids: ["Robin"]))
+      activity = generate(activity(user))
+
+      author_profile_id = author_profile.id
+      activity_id = activity.id
+
+      Kiddo.Social
+      |> get(
+        "/activities?include=author_profile",
+        status: 200,
+        actor: user,
+        router: @router
+      )
+      |> assert_data_matches([
+        %{
+          "id" => ^activity_id,
+          "relationships" => %{
+            "author_profile" => %{
+              "data" => %{"id" => ^author_profile_id, "type" => "profile"}
+            }
+          }
+        }
+      ])
+      |> assert_has_matching_include(fn
+        %{
+          "id" => ^author_profile_id,
+          "type" => "profile",
+          "attributes" => attributes
+        } ->
+          attributes["display_name"] == "Batman" and attributes["kids"] == ["Robin"]
+
+        _ ->
+          false
+      end)
+    end
+
     test "returns activities of friends" do
       user = generate(user())
       generate(profile(user))
@@ -324,6 +362,36 @@ defmodule KiddoWeb.Api.ActivityApiTest do
         "id" => ^activity_id,
         "type" => "activity"
       })
+    end
+
+    test "includes a friend's profile" do
+      user = generate(user())
+      generate(profile(user))
+      friend = generate(user())
+      friend_profile = generate(profile(friend, display_name: "Robin", kids: []))
+      generate(friendship(user, friend))
+      activity = generate(activity(friend))
+
+      friend_profile_id = friend_profile.id
+
+      Kiddo.Social
+      |> get(
+        "/activities/#{activity.id}?include=author_profile",
+        status: 200,
+        actor: user,
+        router: @router
+      )
+      |> assert_has_matching_include(fn
+        %{
+          "id" => ^friend_profile_id,
+          "type" => "profile",
+          "attributes" => attributes
+        } ->
+          attributes["display_name"] == "Robin" and attributes["kids"] == []
+
+        _ ->
+          false
+      end)
     end
 
     test "cannot get an activity of a stranger" do
