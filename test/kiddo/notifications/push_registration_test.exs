@@ -104,4 +104,19 @@ defmodule Kiddo.Notifications.PushRegistrationTest do
       assert active_registration_id == active_registration.id
     end
   end
+
+  describe "destroy :destroy" do
+    test "deletes a registration for its owner" do
+      user = generate(user())
+      push_reg = generate(push_registration(user, installation_id: "abc"))
+
+      assert :ok = Ash.destroy(push_reg, action: :destroy, actor: user)
+
+      assert {:ok, nil} =
+               Ash.get(PushRegistration, push_reg.id,
+                 authorize?: false,
+                 not_found_error?: false
+               )
+    end
+  end
 end

@@ -41,6 +41,14 @@ defmodule Kiddo.Notifications.PushRegistration do
       filter expr(user_id == ^arg(:user_id) and status == :active)
     end
 
+    read :by_installation_id do
+      get? true
+      public? true
+      argument :installation_id, :string, allow_nil?: false
+
+      filter expr(installation_id == ^arg(:installation_id))
+    end
+
     create :create do
       public? true
       primary? true
@@ -71,6 +79,10 @@ defmodule Kiddo.Notifications.PushRegistration do
 
       change set_attribute(:status, :invalid)
     end
+
+    destroy :destroy do
+      public? true
+    end
   end
 
   policies do
@@ -78,6 +90,14 @@ defmodule Kiddo.Notifications.PushRegistration do
       forbid_unless Kiddo.Accounts.Policies.HasProfile
       error_message &Kiddo.Accounts.Policies.HasProfile.error_message/2
       authorize_if relating_to_actor(:user)
+    end
+
+    policy [action(:by_installation_id), actor_present()] do
+      authorize_if relates_to_actor_via(:user)
+    end
+
+    policy [action(:destroy), actor_present()] do
+      authorize_if relates_to_actor_via(:user)
     end
 
     bypass private_action?() do

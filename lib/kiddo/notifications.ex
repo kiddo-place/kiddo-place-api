@@ -11,6 +11,7 @@ defmodule Kiddo.Notifications do
     routes do
       base_route "/push_registrations", Kiddo.Notifications.PushRegistration do
         post :create
+        delete :destroy, route: "/:installation_id", read_action: :by_installation_id
       end
 
       base_route "/notifications", Kiddo.Notifications.Notification do

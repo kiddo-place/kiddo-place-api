@@ -4,6 +4,8 @@ defmodule KiddoWeb.Api.PushRegistrationApiTest do
   import AshJsonApi.Test
   import Kiddo.Generator
 
+  alias Kiddo.Notifications.PushRegistration
+
   @router KiddoWeb.AshJsonApiRouter
 
   describe "POST /push_registrations" do
@@ -130,6 +132,33 @@ defmodule KiddoWeb.Api.PushRegistrationApiTest do
         router: @router
       )
       |> assert_has_error(%{"code" => "conflict"})
+    end
+  end
+
+  describe "DELETE /push_registrations/:installation_id" do
+    test "deletes the registration for the current user" do
+      user = generate(user())
+      push_reg = generate(push_registration(user, installation_id: "abc"))
+
+      Kiddo.Notifications
+      |> delete(
+        "/push_registrations/#{push_reg.installation_id}",
+        status: 200,
+        actor: user,
+        router: @router
+      )
+
+      assert {:ok, nil} =
+               Ash.get(PushRegistration, push_reg.id,
+                 authorize?: false,
+                 not_found_error?: false
+               )
+    end
+
+    test "requires authentication" do
+      Kiddo.Notifications
+      |> delete("/push_registrations/abc", status: 403, router: @router)
+      |> assert_has_error(%{"code" => "forbidden"})
     end
   end
 end
