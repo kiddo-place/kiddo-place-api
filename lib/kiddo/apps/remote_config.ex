@@ -25,11 +25,13 @@ defmodule Kiddo.Apps.RemoteConfig do
     update :update do
       public? false
       primary? true
+      accept [:key, :value, :description]
     end
 
     create :create do
       public? false
       primary? true
+      accept [:key, :value, :description]
     end
 
     destroy :destroy do
