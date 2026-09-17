@@ -179,8 +179,9 @@ jobs:
 
       - name: Start app
         run: >-
-          docker run --detach --rm --name kiddo-e2e --network host
+          docker run --detach --name kiddo-e2e --network host
           --env DATABASE_URL=ecto://postgres:postgres@127.0.0.1:5432/kiddo_test
+          --env ECTO_SSL=false
           --env SECRET_KEY_BASE=ci-secret-key-base
           --env ACCESS_TOKEN_SIGNING_SECRET=ci-access-token-signing-secret
           --env OPS_ORIGIN_PASSWORD=ci-ops-origin-password
@@ -199,6 +200,10 @@ jobs:
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:4000/_ah/readyz >/dev/null; then
               exit 0
+            fi
+            if ! docker inspect kiddo-e2e >/dev/null 2>&1; then
+              echo "Application container exited before it could be inspected"
+              exit 1
             fi
             if [ "$(docker inspect --format '{{.State.Running}}' kiddo-e2e)" != "true" ]; then
               docker logs kiddo-e2e
