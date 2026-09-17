@@ -1,0 +1,224 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MIX_ENV: test
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        uses: jdx/mise-action@v4
+        with:
+          cache: true
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            deps
+            _build
+            ~/.hex
+            ~/.mix
+          key: ${{ runner.os }}-mix-${{ hashFiles('mix.lock', 'mix.exs', 'config/**/*.exs') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-
+
+      - run: mix deps.get
+      - run: mix compile --warnings-as-errors
+      - run: mix deps.unlock --check-unused
+      - run: mix format --check-formatted
+      - run: mix gettext.extract --check-up-to-date
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:18-3.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: kiddoplace_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        uses: jdx/mise-action@v4
+        with:
+          cache: true
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            deps
+            _build
+            ~/.hex
+            ~/.mix
+          key: ${{ runner.os }}-mix-${{ hashFiles('mix.lock', 'mix.exs', 'config/**/*.exs') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-
+
+      - run: mix deps.get
+      - run: mix test
+
+  build:
+    name: build image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          context: git:.
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=ci
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: |
+            kiddo:canary
+            ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=docker,dest=/tmp/kiddo.tar
+          cache-from: type=gha,scope=ci
+          cache-to: type=gha,mode=max,scope=ci
+
+      - name: Upload canary image
+        uses: actions/upload-artifact@v7
+        with:
+          name: kiddo-image
+          path: /tmp/kiddo.tar
+          compression-level: 0
+          retention-days: 7
+
+  e2e:
+    name: e2e
+    needs: build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:18-3.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: kiddoplace_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install tools
+        uses: jdx/mise-action@v4
+        with:
+          cache: true
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            deps
+            _build
+            ~/.hex
+            ~/.mix
+          key: ${{ runner.os }}-mix-${{ hashFiles('mix.lock', 'mix.exs', 'config/**/*.exs') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-
+
+      - run: mix deps.get
+
+      - name: Migrate db
+        env:
+          MIX_ENV: dev
+        run: mix ash.migrate
+
+      - name: Download canary image
+        uses: actions/download-artifact@v8
+        with:
+          name: kiddo-image
+          path: /tmp
+
+      - name: Load canary image
+        run: docker load --input /tmp/kiddo.tar
+
+      - name: Start mock oauth server
+        run: docker compose up --detach --wait mock-oauth2-server
+
+      - name: Start app
+        run: >-
+          docker run --detach --rm --name kiddo-e2e --network host
+          --env DATABASE_URL=ecto://postgres:postgres@127.0.0.1:5432/kiddoplace_dev
+          --env SECRET_KEY_BASE=ci-secret-key-base
+          --env ACCESS_TOKEN_SIGNING_SECRET=ci-access-token-signing-secret
+          --env OPS_ORIGIN_PASSWORD=ci-ops-origin-password
+          --env OAUTH_GOOGLE_CLIENT_ID=ci-google-client-id
+          --env OAUTH_APPLE_CLIENT_ID=ci-apple-client-id
+          --env OAUTH_MOCK_OAUTH2_CLIENT_ID=mock_oauth2_client_id
+          --env GITHUB_DATA_SOURCE_TOKEN=ci-github-data-source-token
+          --env BIRD_VERIFY_API_KEY=ci-bird-verify-api-key
+          --env FCM_ENABLED=false
+          --env PHX_HOST=localhost
+          --env PORT=4000
+          kiddo:canary
+
+      - name: Wait for app ready
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4000/_ah/readyz >/dev/null; then
+              exit 0
+            fi
+            if [ "$(docker inspect --format '{{.State.Running}}' kiddo-e2e)" != "true" ]; then
+              docker logs kiddo-e2e
+              exit 1
+            fi
+            sleep 2
+          done
+          docker logs kiddo-e2e
+          exit 1
+
+      - name: Run e2e suite
+        env:
+          HURL_VARIABLE_mock_oauth2_base_url: http://127.0.0.1:8187
+          HURL_VARIABLE_api_base_url: http://127.0.0.1:4000
+        run: hurl --test --jobs 1 e2e
+
+      - name: Stop services
+        if: always()
+        run: |
+          docker rm --force kiddo-e2e || true
+          docker compose down --remove-orphans || true
