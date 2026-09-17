@@ -39,7 +39,7 @@ jobs:
         env:
           EXPECTED_REVISION: ${{ github.event.workflow_run.head_sha }}
         run: |
-          actual_revision=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' kiddo:ci)
+          actual_revision=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' kiddo:canary)
           test "$actual_revision" = "$EXPECTED_REVISION"
 
       - id: meta
