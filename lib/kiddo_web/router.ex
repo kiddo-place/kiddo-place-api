@@ -27,6 +27,12 @@ defmodule KiddoWeb.Router do
     plug KiddoWeb.Plugs.OpsBasicAuth
   end
 
+  scope "/_ah", KiddoWeb do
+    get "/livez", HealthController, :livez
+    get "/readyz", HealthController, :readyz
+    get "/healthz", HealthController, :healthz
+  end
+
   scope "/v1" do
     pipe_through [:api]
 
