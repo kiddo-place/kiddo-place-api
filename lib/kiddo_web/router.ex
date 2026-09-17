@@ -36,9 +36,11 @@ defmodule KiddoWeb.Router do
   scope "/v1" do
     pipe_through [:api]
 
-    forward "/swaggerui", OpenApiSpex.Plug.SwaggerUI,
-      path: "/v1/open_api",
-      default_model_expand_depth: 4
+    if Application.compile_env(:kiddo, :dev_routes, false) do
+      forward "/swaggerui", OpenApiSpex.Plug.SwaggerUI,
+        path: "/v1/open_api",
+        default_model_expand_depth: 4
+    end
 
     forward "/", KiddoWeb.AshJsonApiRouter
   end
