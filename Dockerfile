@@ -48,4 +48,4 @@ USER nobody
 
 EXPOSE 4000
 
-CMD ["/app/bin/kiddo", "start"]
+CMD ["/bin/sh", "-c", "/app/bin/kiddo eval 'Kiddo.Release.migrate()' && exec /app/bin/kiddo start"]
