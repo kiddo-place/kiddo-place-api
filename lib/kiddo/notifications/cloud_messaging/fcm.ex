@@ -101,6 +101,8 @@ defmodule Kiddo.Notifications.CloudMessaging.FCM do
   defp handle_response(%{status: status}) when status in 200..299, do: :ok
 
   defp handle_response(%{status: status, body: body}) do
+    Logger.warning("FCM message rejected (status=#{status}): #{inspect(body, limit: :infinity)}")
+
     if invalid_registration?(body) do
       {:error, {:invalid_registration, body}}
     else

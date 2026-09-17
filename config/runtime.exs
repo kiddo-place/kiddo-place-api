@@ -38,6 +38,10 @@ if config_env() == :dev do
       ]
     ]
 
+  config :kiddo, :fcm,
+    enabled?: System.get_env("FCM_ENABLED", "false") in ~w(true 1),
+    project_id: System.get_env("FCM_PROJECT_ID")
+
   config :kiddo, :sms_bird, %{
     api_key: System.get_env("BIRD_VERIFY_API_KEY"),
     base_url: "https://eu1.platform.bird.com"
