@@ -45,7 +45,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v6
         with:
-          context: git:.
+          context: git
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=latest
