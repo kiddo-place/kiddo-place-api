@@ -162,10 +162,8 @@ jobs:
 
       - run: mix deps.get
 
-      - name: Migrate db
-        env:
-          MIX_ENV: dev
-        run: mix ash.migrate
+      - name: Set up e2e database
+        run: mix ash.setup --quiet
 
       - name: Download canary image
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
@@ -182,7 +180,7 @@ jobs:
       - name: Start app
         run: >-
           docker run --detach --rm --name kiddo-e2e --network host
-          --env DATABASE_URL=ecto://postgres:postgres@127.0.0.1:5432/kiddoplace_dev
+          --env DATABASE_URL=ecto://postgres:postgres@127.0.0.1:5432/kiddo_test
           --env SECRET_KEY_BASE=ci-secret-key-base
           --env ACCESS_TOKEN_SIGNING_SECRET=ci-access-token-signing-secret
           --env OPS_ORIGIN_PASSWORD=ci-ops-origin-password
