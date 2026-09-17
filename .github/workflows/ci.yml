@@ -211,7 +211,7 @@ jobs:
 
       - name: Run e2e suite
         env:
-          HURL_VARIABLE_mock_oauth2_base_url: http://127.0.0.1:8187
+          HURL_VARIABLE_mock_oauth2_base_url: http://localhost:8187
           HURL_VARIABLE_api_base_url: http://127.0.0.1:4000
         run: hurl --test --jobs 1 e2e
 
