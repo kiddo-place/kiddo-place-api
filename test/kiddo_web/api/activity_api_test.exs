@@ -279,7 +279,12 @@ defmodule KiddoWeb.Api.ActivityApiTest do
     test "filters by active status", %{user: user} do
       response =
         Kiddo.Social
-        |> get("/activities?filter[status]=active", status: 200, actor: user, router: @router)
+        |> get(
+          "/activities?filter[status]=active&sort=-created_at",
+          status: 200,
+          actor: user,
+          router: @router
+        )
         |> assert_data_matches([
           %{
             "type" => "activity",
