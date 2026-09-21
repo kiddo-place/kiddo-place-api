@@ -39,14 +39,14 @@ defmodule Kiddo.Accounts.Auth.VerificationTest do
       assert {:ok,
               %Verification{
                 type: :sms_test,
-                recipient: "+491234567890",
+                recipient: "+491110001234",
                 status: :pending,
                 attempts: 0,
                 expires_at: ^expires_at
               }} =
                Ash.create(
                  Verification,
-                 %{type: :sms_test, recipient: "+491234567890", expires_at: expires_at},
+                 %{type: :sms_test, recipient: "+491110001234", expires_at: expires_at},
                  action: :create,
                  authorize?: false,
                  context: %{ip_address: Ecto.UUID.generate()}

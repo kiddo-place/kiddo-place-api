@@ -9,7 +9,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
   alias Kiddo.Accounts.Auth.{AccessToken, RefreshToken}
   alias Kiddo.Accounts.Auth
 
-  @recipient "+491234567890"
+  @recipient "+491110001234"
   @otp_verification_grant_type "https://api.kiddo.place/auth/grant-type/otp-verification"
   @token_exchange_grant_type "urn:ietf:params:oauth:grant-type:token-exchange"
   @refresh_token_grant_type "refresh_token"
@@ -52,7 +52,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
         form_post(build_conn(), "/auth/token", %{
           grant_type: @otp_verification_grant_type,
           verification_id: verification.id,
-          code: "123456"
+          code: "937283"
         })
 
       assert %{
@@ -246,7 +246,7 @@ defmodule KiddoWeb.OAuthTokenControllerTest do
       form_post(conn, "/auth/token", %{
         grant_type: @otp_verification_grant_type,
         verification_id: verification.id,
-        code: "123456"
+        code: "937283"
       })
 
     json_response(conn, 200)

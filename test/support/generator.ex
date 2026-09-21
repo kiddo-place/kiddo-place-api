@@ -91,7 +91,7 @@ defmodule Kiddo.Generator do
       {Verification,
        %{
          type: :sms_test,
-         recipient: "+491234567890",
+         recipient: "+491110001234",
          status: :pending,
          attempts: 0,
          expires_at: DateTime.add(DateTime.utc_now(), 600, :second),

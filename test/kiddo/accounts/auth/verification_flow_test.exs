@@ -7,7 +7,7 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
   alias Kiddo.Accounts.Auth.VerificationProvider
   alias Kiddo.Accounts.Auth
 
-  @test_recipient "+491234567890"
+  @test_recipient "+491110001234"
   @real_recipient "+491637431993"
 
   test "creates a pending verification with a development provider" do
@@ -24,7 +24,7 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
 
   test "exchanges a verified code and consumes the verification" do
     assert {:ok, verification} = Auth.request_verification(@test_recipient, test_ip_address())
-    assert {:ok, token_pair} = Auth.exchange_verification_code(verification.id, "123456")
+    assert {:ok, token_pair} = Auth.exchange_verification_code(verification.id, "937283")
     assert is_binary(token_pair.access_token)
 
     assert {:ok, verified} = Ash.get(Verification, verification.id)
@@ -32,7 +32,7 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
     assert %DateTime{} = verified.verified_at
 
     assert {:error, :invalid_code} =
-             Auth.exchange_verification_code(verification.id, "123456")
+             Auth.exchange_verification_code(verification.id, "937283")
   end
 
   test "counts invalid codes and permanently fails after ten attempts" do
@@ -69,7 +69,7 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
              )
 
     assert {:error, :expired} =
-             Auth.exchange_verification_code(verification.id, "123456")
+             Auth.exchange_verification_code(verification.id, "937283")
 
     assert {:ok, expired} = Ash.get(Verification, verification.id)
     assert expired.status == :expired
@@ -78,7 +78,7 @@ defmodule Kiddo.Accounts.Auth.VerificationFlowTest do
 
   test "returns an invalid code error for an unknown verification" do
     assert {:error, :invalid_code} =
-             Auth.exchange_verification_code(Ecto.UUID.generate(), "123456")
+             Auth.exchange_verification_code(Ecto.UUID.generate(), "937283")
   end
 
   test "uses the development mock for non-test recipients" do

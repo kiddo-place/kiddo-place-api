@@ -39,7 +39,9 @@ config :kiddo, Oban,
 
 config :kiddo,
   verification_mode: :development,
-  verification_test_recipients: %{"+491234567890" => "123456"},
+  verification_test_recipients: %{
+    "+491110001234" => "937283"
+  },
   verification_lifetime_seconds: 600,
   auth_providers: [
     google: [],

@@ -17,7 +17,7 @@ Attention: Rate limited to 10 verifications in 10 minutes.
 
 ```sh
 curl http://localhost:4000/auth/verifications \
-  --json '{"recipient":"+491234567890"}'
+  --json '{"recipient":"+491110001234"}'
 ```
 
 Response:
@@ -38,7 +38,7 @@ Response:
 curl http://localhost:4000/auth/token \
   --data-urlencode "grant_type=https://api.kiddo.place/auth/grant-type/otp-verification" \
   --data-urlencode "verification_id=verification-uuid" \
-  --data-urlencode "code=123456"
+  --data-urlencode "code=937283"
 ```
 
 Response:
@@ -61,9 +61,9 @@ In development, no real SMS will be sent. You can use any valid phone number. Th
 
 There is also a list of configured test recipients that don't send a real SMS. These recipients are also used in production, for example so Apple App Store reviewers can test login without a real phone number.
 
-| Phone #       | Code   | Usage   |
-| ------------- | ------ | ------- |
-| +491234567890 | 123456 | Testing |
+| Phone #       | Code   | Usage            |
+| ------------- | ------ | ---------------- |
+| +491110001234 | 937283 | App Store Review |
 
 ### SMS Verification Provider
 

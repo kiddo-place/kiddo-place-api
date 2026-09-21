@@ -3,7 +3,7 @@ defmodule Kiddo.Accounts.Auth.VerificationProviderTest do
 
   alias Kiddo.Accounts.Auth.{Verification, VerificationProvider}
 
-  @test_recipient "+491234567890"
+  @test_recipient "+491110001234"
 
   test "accepts only E.164 recipients" do
     assert VerificationProvider.valid_recipient?("+14155552671")
@@ -18,7 +18,7 @@ defmodule Kiddo.Accounts.Auth.VerificationProviderTest do
   test "exposes configured development test recipients" do
     assert VerificationProvider.development?()
     assert VerificationProvider.test_recipient?(@test_recipient)
-    assert VerificationProvider.test_code(@test_recipient) == "123456"
+    assert VerificationProvider.test_code(@test_recipient) == "937283"
     refute VerificationProvider.test_recipient?("+14155552671")
   end
 
@@ -26,7 +26,7 @@ defmodule Kiddo.Accounts.Auth.VerificationProviderTest do
     verification = verification(:sms_test, @test_recipient)
 
     assert {:ok, %{}} = VerificationProvider.request(verification)
-    assert :ok = VerificationProvider.verify(verification, "123456")
+    assert :ok = VerificationProvider.verify(verification, "937283")
   end
 
   test "rejects an invalid configured code" do

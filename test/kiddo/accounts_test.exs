@@ -99,10 +99,10 @@ defmodule Kiddo.AccountsTest do
     test "creates a verification" do
       expires_at = DateTime.add(DateTime.utc_now(), 600, :second)
 
-      assert {:ok, %Verification{type: :sms_test, recipient: "+491234567890"}} =
+      assert {:ok, %Verification{type: :sms_test, recipient: "+491110001234"}} =
                Kiddo.Accounts.create_verification(
                  :sms_test,
-                 "+491234567890",
+                 "+491110001234",
                  expires_at,
                  context: %{ip_address: Ecto.UUID.generate()}
                )

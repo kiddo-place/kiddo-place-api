@@ -1,7 +1,7 @@
 defmodule KiddoWeb.VerificationControllerTest do
   use KiddoWeb.ConnCase, async: false
 
-  @recipient "+491234567890"
+  @recipient "+491110001234"
   @rate_limit_ip {198, 13, 37, 42}
 
   test "creates a verification through the JSON API", %{conn: conn} do

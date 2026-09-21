@@ -3,7 +3,7 @@ POST {{api_base_url}}/auth/verifications
 Accept: application/vnd.api+json
 Content-Type: application/json
 {
-  "recipient": "+491234567890"
+  "recipient": "+491110001234"
 }
 HTTP 201
 [Captures]
@@ -18,7 +18,7 @@ POST {{api_base_url}}/auth/token
 [Form]
 grant_type: https://api.kiddo.place/auth/grant-type/otp-verification
 verification_id: {{verification_id}}
-code: 123456
+code: 937283
 HTTP 200
 [Captures]
 access_token: jsonpath "$.access_token"
