@@ -23,6 +23,12 @@ end
 config :kiddo, KiddoWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
 if config_env() == :dev do
+  google_authorized_parties =
+    System.get_env("OAUTH_GOOGLE_AUTHORIZED_PARTIES", "")
+    |> String.split(",", trim: true)
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+
   # Reload browser tabs when matching files change.
   config :kiddo, KiddoWeb.Endpoint,
     live_reload: [
@@ -48,7 +54,10 @@ if config_env() == :dev do
   }
 
   config :kiddo, :auth_providers,
-    google: [client_id: System.get_env("OAUTH_GOOGLE_CLIENT_ID")],
+    google: [
+      client_id: System.get_env("OAUTH_GOOGLE_CLIENT_ID"),
+      authorized_parties: google_authorized_parties
+    ],
     apple: [client_id: System.get_env("OAUTH_APPLE_CLIENT_ID")],
     mock_e2e: [client_id: System.get_env("OAUTH_MOCK_OAUTH2_CLIENT_ID")]
 
@@ -56,6 +65,12 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
+  google_authorized_parties =
+    System.get_env("OAUTH_GOOGLE_AUTHORIZED_PARTIES", "")
+    |> String.split(",", trim: true)
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+
   config :kiddo, :fcm,
     enabled?: System.get_env("FCM_ENABLED", "true") in ~w(true 1),
     project_id: System.get_env("FCM_PROJECT_ID")
@@ -125,7 +140,8 @@ if config_env() == :prod do
     google: [
       client_id:
         System.get_env("OAUTH_GOOGLE_CLIENT_ID") ||
-          raise("Missing environment variable `GOOGLE_CLIENT_ID`!")
+          raise("Missing environment variable `GOOGLE_CLIENT_ID`!"),
+      authorized_parties: google_authorized_parties
     ],
     apple: [
       client_id:

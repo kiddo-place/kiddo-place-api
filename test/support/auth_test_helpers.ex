@@ -3,17 +3,18 @@ defmodule Kiddo.AuthTestHelpers do
     "test-ip-#{inspect(self())}"
   end
 
-  def id_token(signing_key, issuer, subject, audience, nonce \\ "test-nonce") do
+  def id_token(signing_key, issuer, subject, audience, nonce \\ "test-nonce", extra_claims \\ %{}) do
     now = System.system_time(:second)
 
-    claims = %{
-      "iss" => issuer,
-      "sub" => subject,
-      "aud" => audience,
-      "exp" => now + 300,
-      "iat" => now - 1,
-      "nonce" => nonce
-    }
+    claims =
+      Map.merge(extra_claims, %{
+        "iss" => issuer,
+        "sub" => subject,
+        "aud" => audience,
+        "exp" => now + 300,
+        "iat" => now - 1,
+        "nonce" => nonce
+      })
 
     signing_key
     |> JOSE.JWT.sign(%{"alg" => "RS256", "kid" => "test-key"}, claims)

@@ -80,8 +80,21 @@ defmodule Kiddo.Accounts.Auth.OIDC do
       session_params: %{nonce: nonce},
       id_token_signed_response_alg: "RS256"
     ]
+    |> maybe_put_google_jwt_adapter(provider, provider_config)
     |> maybe_put_http_adapter()
   end
+
+  defp maybe_put_google_jwt_adapter(config, :google, provider_config) do
+    client_id = Keyword.fetch!(provider_config, :client_id)
+    authorized_parties = [client_id | Keyword.get(provider_config, :authorized_parties, [])]
+
+    Keyword.put(config, :jwt_adapter, {
+      Kiddo.Accounts.Auth.GoogleJWTAdapter,
+      [audience: client_id, authorized_parties: Enum.uniq(authorized_parties)]
+    })
+  end
+
+  defp maybe_put_google_jwt_adapter(config, _provider, _provider_config), do: config
 
   defp maybe_put_http_adapter(config) do
     case Application.get_env(:kiddo, :auth_http_adapter) do
