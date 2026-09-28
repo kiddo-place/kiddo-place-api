@@ -5,6 +5,7 @@ defmodule Kiddo.Accounts.ProfileTest do
 
   alias Kiddo.Accounts.Profile
   alias Kiddo.Social.{FriendCode, FriendRequest, Referral}
+  alias Kiddo.Events.Event
 
   describe "create :create" do
     setup do
@@ -189,6 +190,36 @@ defmodule Kiddo.Accounts.ProfileTest do
                )
 
       assert {:ok, []} = Ash.read(FriendRequest, authorize?: false)
+    end
+
+    test "records a profile.created event" do
+      user = generate(user())
+
+      assert {:ok, profile} =
+               Ash.create(
+                 Profile,
+                 %{display_name: "Batman", kids: [], invite_code: "HEYKIDDO"},
+                 action: :create,
+                 actor: user
+               )
+
+      profile_id = profile.id
+      user_id = user.id
+
+      assert {:ok,
+              [
+                %Event{
+                  type: "profile.created",
+                  aggregate_id: ^profile_id,
+                  dedupe_key: "profile.created:" <> ^profile_id,
+                  actor_id: ^user_id,
+                  payload: %{
+                    "profile_id" => ^profile_id,
+                    "display_name" => "Batman",
+                    "user_id" => ^user_id
+                  }
+                }
+              ]} = Ash.read(Event)
     end
   end
 

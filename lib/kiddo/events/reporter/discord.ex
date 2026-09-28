@@ -50,10 +50,29 @@ defmodule Kiddo.Events.Reporter.Discord do
     }
   end
 
+  defp message_title(%Event{type: "profile.created"}), do: "A new user onboarded"
   defp message_title(%Event{type: "activity.created"}), do: "A user created a new activity"
   defp message_title(%Event{type: "friend_request.created"}), do: "A friend request was sent"
   defp message_title(%Event{type: "friend_request.accepted"}), do: "A friend request was accepted"
   defp message_title(%Event{} = event), do: event.type
+
+  defp message_fields(%Event{type: "profile.created"} = event),
+    do: [
+      %{
+        name: "Profile",
+        value: view_profile_link(event.payload["profile_id"]),
+        inline: true
+      },
+      %{
+        name: "User",
+        value: view_user_link(event.actor_id),
+        inline: true
+      },
+      %{
+        name: "Created at",
+        value: event.payload["created_at"]
+      }
+    ]
 
   defp message_fields(%Event{type: "activity.created"} = event),
     do: [
@@ -144,6 +163,12 @@ defmodule Kiddo.Events.Reporter.Discord do
   end
 
   defp view_user_link(_), do: "-"
+
+  defp view_profile_link(profile_id) when is_binary(profile_id) do
+    "[#{profile_id}](#{@admin_base_url}?domain=Accounts&resource=Profile&table=&primary_key=#{profile_id}&action_type=read)"
+  end
+
+  defp view_profile_link(_), do: "-"
 
   defp view_activity_link(activity_id) when is_binary(activity_id) do
     "[#{activity_id}](#{@admin_base_url}?domain=Social&resource=Activity&table=&primary_key=#{activity_id}&action_type=read)"

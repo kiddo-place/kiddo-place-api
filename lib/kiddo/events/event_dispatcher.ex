@@ -10,9 +10,13 @@ defmodule Kiddo.Events.EventDispatcher do
     end
   end
 
+  def dispatch_with_scope(%Event{type: "profile.created"} = event, _scope) do
+    with :ok <- Kiddo.Events.Reporter.report(event) do
+      :ok
+    end
+  end
+
   def dispatch_with_scope(%Event{type: "activity.created"} = event, scope) do
-    # i know this with looks stupid but i'm prematurely optimizing for when
-    # there are multiple handlers for an event lol
     with :ok <- Notifications.Types.ActivityCreated.create_all_for_event(event, scope),
          :ok <- Kiddo.Events.Reporter.report(event) do
       :ok

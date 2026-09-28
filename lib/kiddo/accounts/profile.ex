@@ -31,6 +31,18 @@ defmodule Kiddo.Accounts.Profile do
       on: :before_transaction
   end
 
+  def created_event_dedupe_key(%__MODULE__{id: id}) do
+    "profile.created:#{id}"
+  end
+
+  def event_payload(%__MODULE__{} = profile) do
+    %{
+      "profile_id" => profile.id,
+      "display_name" => profile.display_name,
+      "user_id" => profile.user_id
+    }
+  end
+
   actions do
     defaults [:read]
 
@@ -83,6 +95,11 @@ defmodule Kiddo.Accounts.Profile do
                  end
                end
              end)
+
+      change {Kiddo.Events.Changes.RecordEvent,
+              type: "profile.created",
+              dedupe_key: &__MODULE__.created_event_dedupe_key/1,
+              payload: &__MODULE__.event_payload/1}
     end
 
     update :update do
