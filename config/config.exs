@@ -23,13 +23,13 @@ config :kiddo, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
   queues: [
-    default: 10,
+    default: 5,
     events: 5,
-    notifications: 10,
-    notification_deliveries: 10,
-    data_sources: 2,
-    stale_activities: 5,
-    discord: 5
+    notifications: 5,
+    notification_deliveries: 5,
+    data_sources: 1,
+    stale_activities: 2,
+    discord: 2
   ],
   repo: Kiddo.Repo,
   plugins: [

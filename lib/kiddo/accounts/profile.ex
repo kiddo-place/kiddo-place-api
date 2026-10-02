@@ -39,7 +39,8 @@ defmodule Kiddo.Accounts.Profile do
     %{
       "profile_id" => profile.id,
       "display_name" => profile.display_name,
-      "user_id" => profile.user_id
+      "user_id" => profile.user_id,
+      "created_at" => profile.created_at
     }
   end
 
