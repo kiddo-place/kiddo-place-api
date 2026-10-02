@@ -9,9 +9,7 @@ defmodule Kiddo.Events.Reporter.Discord do
     config = config()
 
     if config.webhook_url != nil do
-      with {:ok, _response} <- send_request(event) do
-        :ok
-      end
+      send_request(event)
     else
       Logger.info("Discord Feed disabled. Did not sent message:", payload_from_event(event))
       :ok
@@ -34,7 +32,8 @@ defmodule Kiddo.Events.Reporter.Discord do
     request_options = config.req_options |> Keyword.merge(url: config.webhook_url, json: body)
 
     case Req.post(request_options) do
-      {:ok, response} -> {:ok, response}
+      {:ok, %{status: status, body: _body}} when status in 200..299 -> :ok
+      {:ok, %{status: status, body: body}} -> {:error, {:discord_http_error, status, body}}
       {:error, reason} -> {:error, {:discord_request_failed, reason}}
     end
   end

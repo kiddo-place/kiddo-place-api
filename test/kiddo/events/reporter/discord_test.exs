@@ -79,4 +79,21 @@ defmodule Kiddo.Events.Reporter.DiscordTest do
 
     assert :ok = Discord.send_event(event)
   end
+
+  test "returns non-2xx discord responses as errors" do
+    event = %Kiddo.Events.Event{
+      id: "event-id",
+      type: "test",
+      created_at: DateTime.utc_now()
+    }
+
+    Req.Test.expect(__MODULE__, fn conn ->
+      conn
+      |> Plug.Conn.put_status(400)
+      |> Req.Test.json(%{"message" => "Invalid Webhook Token"})
+    end)
+
+    assert {:error, {:discord_http_error, 400, %{"message" => "Invalid Webhook Token"}}} =
+             Discord.send_event(event)
+  end
 end
